@@ -16,8 +16,10 @@ effort: low
    ```
    (stylua форматирует `src/`, selene — ожидание `0 errors, 0 warnings`, rojo build).
 2. **Playtest** (только если попросили): строго по `.agent/skills/studio-playtest/SKILL.md` — прочитай его перед запуском. Один проход:
+   - Нет инструментов `mcp__Roblox_Studio__*` -> сразу верни `[PLAYTEST] MCP Roblox_Studio не подключён в этой сессии: нужна новая сессия Claude Code (сервер из .mcp.json одобрен)`.
    - `list_roblox_studios`. Пустой список -> **сразу** верни `[PLAYTEST] Studio не подключена: откройте place в Studio и включите MCP; затем пусть вызывающий продолжит меня через SendMessage`. Не ищи обходных путей.
    - Синхронизация Rojo: до Play проверь через `execute_luau` (`datamodel_type = "Edit"`), что новые/изменённые модули из задания есть в дереве (`ServerScriptService.Server.Services...`). Нет -> верни `[PLAYTEST] Rojo не синхронизирован: нужен rojo serve + Connect в плагине`.
+   - Сценарии бери из `scripts/playtest/` (README там): после рефакторинга — всегда `require_all.edit.luau`, плюс доменный smoke. Передавай файл как есть; пиши свой код, только если готового нет.
    - Play -> сценарии из задания через компактный `execute_luau` (`datamodel_type = "Server"`, возвращай одну строку `ключ=значение | ...`) -> `get_console_output` -> Stop (всегда, даже при ошибке).
    - Помни: `execute_luau` грузит **свои копии** модулей (отдельный кэш `require`) — состояние реального сервера оттуда не видно; проверяй через `Players`, `Workspace`, атрибуты и Output.
    - Сценария нет в задании -> не придумывай большой набор: базовый старт (сервер/клиент стартовали, нет `failed to load`/`error`) и отметь, что не проверено.

@@ -6,7 +6,7 @@ description: Проверка изменений в Roblox Studio через MCP
 # Протокол проверки в Roblox Studio (MCP `Roblox_Studio`)
 
 ## Перед стартом
-1. Rojo должен синхронизировать `src/` в открытый place: `rojo serve` (плагин Rojo в Studio — Connect). Без этого Studio крутит старый код.
+1. Rojo должен синхронизировать `src/` в открытый place: `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/rojo_serve.ps1` в фоне (если уже запущен — скрипт просто сообщит об этом), затем Connect в плагине Rojo. Без этого Studio крутит старый код.
 2. Используй **только** сервер `Roblox_Studio` (в Claude Code — `mcp__Roblox_Studio__*`). Дублирующий `roblox-studio` не вызывать.
 3. Первый вызов в сессии — `list_roblox_studios`; полученный `studio_id` передавай во все остальные вызовы.
 
@@ -16,6 +16,12 @@ description: Проверка изменений в Roblox Studio через MCP
 3. `start_stop_play` (`is_start = true`) -> подожди загрузку -> `get_console_output`.
 4. Проверки состояния во время Play — компактные Lua-сниппеты через `execute_luau`, возвращающие короткую строку/таблицу (координаты, атрибуты, счётчики), а не дерево.
 5. `start_stop_play` (`is_start = false`) — всегда останавливай Play в конце.
+
+## Готовые сценарии — `scripts/playtest/` (см. его `README.md`)
+- Сначала ищи готовый сниппет и передавай его в `execute_luau` как есть; суффикс файла = `datamodel_type` (`.edit.luau` / `.server.luau`).
+- После любого рефакторинга/переноса модулей — всегда `require_all.edit.luau` (`failed=0`), затем доменный smoke.
+- Новый сценарий пиши от `wait_player.server.luau`; прошёл и пригодится снова — сохрани в `scripts/playtest/` с «Expected: ...».
+- `execute_luau` грузит свои копии модулей: состояние живого сервера проверяй через `Players`, `Workspace`, атрибуты и Output.
 
 ## Экономия токенов
 - `search_game_tree`: только с фильтром по пути/типу и `max_depth <= 2` — иначе мегабайты JSON. Для координат/размеров/атрибутов (в т.ч. `QA_TestArena`) — `execute_luau`.

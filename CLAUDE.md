@@ -14,6 +14,7 @@
 - **Скилы** `.agent/skills/*` доступны через ссылку `.claude/skills` (если её нет — `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/setup_agent_links.ps1`). Workflow этапа — команда `/stage`.
 - **Roblox Studio MCP:** сервер `Roblox_Studio` подключён в `.mcp.json` (инструменты `mcp__Roblox_Studio__*`); протокол — скил `studio-playtest`.
 - **Оболочка:** PowerShell-инструмент — это Windows PowerShell 5.1 (правила выше в силе). Долгие команды — `run_in_background`, без опроса.
+- **Язык:** пользователю отвечай по-русски (включая промежуточные сообщения и итог); промпты субагентам — на любом языке.
 - **Перед завершением задачи:** обнови `docs/HANDOFF.md` (поле «Агент: Claude Code»).
 
 # Делегирование субагентам (`.claude/agents/`) — экономия токенов без потери качества

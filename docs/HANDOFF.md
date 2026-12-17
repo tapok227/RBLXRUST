@@ -5,7 +5,7 @@
 
 - **Агент:** Claude Code
 - **Дата:** 2026-12-17
-- **Ветка / последний коммит:** `main` / «refactor(data): split DataService into Data/ submodules (phase 2)»
+- **Ветка / коммит сессии (сообщение коммита, который включает этот HANDOFF):** `main` / «refactor(data): split DataService into Data/ submodules (phase 2)»
 
 ## Сделано
 - `docs/REFACTOR_PLAN.md`, фаза 2: `DataService.luau` 2153 -> 381 строка. Вынесено в `Services/Data/`: `DataState` (константы, шаблон, `PlayerStore`, общие таблицы, `runBeforeUnload`, `deepCloneValue`), `Serialization`, `BaseSerialization`, `Migrations` (таблица модуля — `DataMigrations`), `RaidRegistry`, `ProfileSession` (все < 600).
