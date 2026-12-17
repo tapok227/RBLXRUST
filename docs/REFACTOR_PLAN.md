@@ -1,0 +1,40 @@
+# План улучшения архитектуры (2026-12-17)
+
+> Каждую фазу — в **отдельной сессии** (Claude Code: `context: "fresh"`; Antigravity: новый чат). В бриф: путь к этому файлу, номер фазы, критерий готовности. Следующая фаза — после коммита предыдущей.
+> Общий критерий готовности каждой фазы: `scripts/check.ps1` = OK, playtest без ошибок в Output (скил `studio-playtest`), `docs/ARCHITECTURE.md` и `docs/CODEBASE_INDEX.md` обновлены, поведение не изменилось (чистый рефакторинг).
+
+## Состояние
+- 70 модулей, ~43 тыс. строк (без `Vendor/`). Правило `< 600` строк нарушают **25 файлов** (см. `docs/CODEBASE_INDEX.md`).
+- Сильные стороны: сервер авторитетен, единые точки входа, `SecurityService` (rate-limit, `IsFiniteNumber`, `IsValidVector3`, транзакционные локи), имена Remote в `Net.luau`, контент в `configs/`, миграции `PlayerData`, selene/stylua чистые.
+- Главная проблема для работы агентов: монолиты 1,4–3,4 тыс. строк — любой агент тратит контекст на их чтение и чаще ошибается при правках.
+
+## Фаза 1 — `RaidService.luau` (3381) -> подмодули `Services/Raid/`
+По образцу уже вынесенных `RaidExplosives`/`RaidIntel`/`RaidOutpost` (зависимости через `deps`):
+- `RaidSession.luau` — запись сессии, старт/финиш/провал/cleanup, таймер (`createRaidSessionRecord`, `startRaidSession`, `finishRaidSession`, `failRaidSession`, `cleanupSession`, `startSessionTimerLoop`).
+- `RaidStash.luau` — экстракшен тайника и TC-hack (`startStashExtraction`…`completeStashExtraction`, `startTcHack`, `markTcCaptured`, `cancelTcHack`).
+- `RaidPieces.luau` — модели и урон построек цели (`spawnRaidTargetBase`, `createRaidPieceModel`, `destroyRaidPiece`, `updatePieceDamageBillboard`, `DamageRaidPiece`).
+- `RaidDefender.luau` — тревога и защитник (`dispatchAlarmToOnlinePlayer`, `onRaidAlarmResponse`, `attachDefenderToSession`, `grantDefenderCombatKit`, отчёты обороны).
+- `RaidRemotes.luau` — все `on*Request` обработчики.
+- В `RaidService.luau` остаются публичный API и `Init()` (цель `< 600` строк).
+
+## Фаза 2 — `DataService.luau` (2153)
+- `Services/Data/Serialization.luau` — `serialize*/deserialize*` (база, чертежи, логи обороны).
+- `Services/Data/Migrations.luau` — `MigrateProfileData` и шаги `vN -> vN+1`.
+- В `DataService` — жизненный цикл профилей, API, `Init()`.
+
+## Фаза 3 — сервер: `NPCService` (1831), `BuildingValidator` (1787), `BaseService` (1731), `DefenseService` (1471), `LootService` (1164), `VendorService` (1007)
+- `NPCService`: модели (`build*Model`) -> `NPC/NpcModels.luau`, ИИ (`step*`) -> `NPC/NpcBrain.luau`.
+- `DefenseService`: `tick*` по типам ловушек -> `Defense/Traps.luau`, `Defense/Turrets.luau`.
+- `VendorService`: постройка моделей NPC/станций -> `Vendor/VendorModels.luau` (не путать с `src/server/Vendor/` — назвать папку `Vendors/`).
+- `BuildingValidator`, `BaseService`, `LootService` — по группам функций из индекса.
+
+## Фаза 4 — клиент и shared: `BuildingController` (1953), `RaidController` (1388), `BuildingGeometry` (1807), `Types` (1006) и контроллеры 670–950 строк
+- Контроллеры: UI-построение -> `Controllers/<Name>/UI.luau`, ввод/рендер-цикл — отдельно.
+- `Types.luau`: разбить по доменам (`Types/Inventory.luau`, `Types/Base.luau`, `Types/Raid.luau`), `Types.luau` реэкспортирует — импорты не меняются.
+
+## Фаза 5 — автотесты чистой логики (у проекта нет тестов, только линтер)
+- Добавить [Lune](https://github.com/lune-org/lune) в `rokit.toml` и `tests/*.spec.luau` для модулей без зависимостей от DataModel: `BaseSerializer` (round-trip + квантизация), `Ballistics`, `BuildingGeometry`, `Migrations`, расчёты `BaseUpkeep`.
+- Подключить прогон в `scripts/check.ps1` (`[TESTS] X passed`), обновить `rbx-verifier`.
+
+## Мелочи (можно в любой фазе)
+- `docs/ARCHITECTURE.md` ~22 КБ при лимите 25 КБ — после фаз 1–4 переписать разделы под новые подмодули, а не дописывать.

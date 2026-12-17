@@ -1,0 +1,53 @@
+# One-command static check shared by Antigravity and Claude Code:
+#   stylua (format src/), selene (lint), rojo build (project tree sanity).
+# Usage: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1 [-CheckOnly]
+#   -CheckOnly : stylua --check instead of rewriting files.
+# Exit code 0 = all green. (ASCII only: Windows PowerShell 5.1 reads BOM-less files as ANSI.)
+param([switch]$CheckOnly)
+
+$root = Split-Path -Parent $PSScriptRoot
+Set-Location $root
+$env:PATH = "$env:USERPROFILE\.rokit\bin;" + $env:PATH
+$failed = @()
+
+# 1. StyLua
+if ($CheckOnly) { $out = & stylua --check src/ 2>&1 } else { $out = & stylua src/ 2>&1 }
+if ($LASTEXITCODE -eq 0) {
+    Write-Host "[STYLUA] OK"
+} else {
+    $failed += "stylua"
+    Write-Host "[STYLUA] FAIL"
+    $out | Select-Object -First 20 | ForEach-Object { Write-Host "  $_" }
+}
+
+# 2. Selene (quiet output: one line per diagnostic)
+$out = & selene --display-style quiet src/ 2>&1
+$code = $LASTEXITCODE
+$diag = @($out | Where-Object { $_ -match '\.luau:\d+' })
+if ($code -eq 0 -and $diag.Count -eq 0) {
+    Write-Host "[SELENE] 0 errors, 0 warnings"
+} else {
+    if ($code -ne 0) { $failed += "selene" }
+    Write-Host ("[SELENE] {0} diagnostics" -f $diag.Count)
+    $diag | Select-Object -First 30 | ForEach-Object { Write-Host "  $_" }
+    if ($diag.Count -eq 0) { $out | Select-Object -Last 10 | ForEach-Object { Write-Host "  $_" } }
+}
+
+# 3. Rojo build into a temp file
+$tmp = Join-Path $env:TEMP "MyRobloxGame_check.rbxl"
+$out = & rojo build default.project.json -o $tmp 2>&1
+if ($LASTEXITCODE -eq 0) {
+    Write-Host "[ROJO] OK"
+    Remove-Item $tmp -ErrorAction SilentlyContinue
+} else {
+    $failed += "rojo"
+    Write-Host "[ROJO] FAIL"
+    $out | Select-Object -Last 15 | ForEach-Object { Write-Host "  $_" }
+}
+
+if ($failed.Count -gt 0) {
+    Write-Host ("[RESULT] FAIL: " + ($failed -join ", "))
+    exit 1
+}
+Write-Host "[RESULT] OK"
+exit 0

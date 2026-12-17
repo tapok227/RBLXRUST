@@ -1,0 +1,33 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(powershell -NoProfile -ExecutionPolicy Bypass -File scripts/*)",
+      "PowerShell(python scripts/*)",
+      "PowerShell(stylua *)",
+      "PowerShell(selene *)",
+      "PowerShell(rojo build *)",
+      "PowerShell(rojo sourcemap *)",
+      "PowerShell(git status *)",
+      "PowerShell(git diff *)",
+      "PowerShell(git log *)",
+      "PowerShell(git show *)",
+      "Bash(powershell -NoProfile -ExecutionPolicy Bypass -File scripts/*)",
+      "Bash(python scripts/*)",
+      "Bash(stylua *)",
+      "Bash(selene *)",
+      "Bash(rojo build *)",
+      "Bash(rojo sourcemap *)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git show *)",
+      "mcp__Roblox_Studio__list_roblox_studios",
+      "mcp__Roblox_Studio__get_studio_state",
+      "mcp__Roblox_Studio__get_console_output",
+      "mcp__Roblox_Studio__search_game_tree",
+      "mcp__Roblox_Studio__inspect_instance",
+      "mcp__Roblox_Studio__screen_capture"
+    ]
+  },
+  "enabledMcpjsonServers": ["Roblox_Studio"]
+}

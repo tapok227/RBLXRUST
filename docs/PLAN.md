@@ -22,8 +22,5 @@
 11. Пострелизные механики, ребаланс и QA-стенды (в работе)
 
 ## Правила выполнения этапа
-- Читать `.agent/rules/roblox-luau.md` и `.agent/rules/token-optimization.md`.
-- Код только в файлах `src/` (без бэктиков `` ` ``, с `--!strict`, размер модулей `< 600` строк; крупную логику выносить в подмодули). Studio через MCP (`Roblox_Studio`): карта, модели (Greybox), playtest, чтение Output.
-- В конце этапа: обновить `docs/ARCHITECTURE.md` (индекс `Сигнатура -> Назначение`, строго `< 25 КБ`; балансы и бенчмарки выносить в `docs/BALANCE.md` и `docs/BENCHMARKS.md`).
-- Проверка и фиксация в PowerShell (без `&&`): `stylua src/; if ($LASTEXITCODE -eq 0) { selene src/ }` (0 ошибок/предупреждений), затем `git add .; if ($LASTEXITCODE -eq 0) { git commit -m "..." }; if ($LASTEXITCODE -eq 0) { git push }`.
-- После этапа: playtest через MCP, проверить Output на ошибки, отчитаться по чеклисту этапа.
+- Цикл этапа — `.agent/workflows/stage_execution.md` (в Claude Code — команда `/stage`); правила — `.agent/rules/` (общие `00_core_workflow.md`, стандарты кода `10_roblox_luau.md`).
+- Состояние работы между агентами — `docs/HANDOFF.md`; план рефакторинга монолитов — `docs/REFACTOR_PLAN.md`.
