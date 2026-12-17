@@ -15,7 +15,13 @@ effort: low
    powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1
    ```
    (stylua форматирует `src/`, selene — ожидание `0 errors, 0 warnings`, rojo build).
-2. **Playtest** (только если попросили): строго по `.agent/skills/studio-playtest/SKILL.md` — прочитай его перед запуском. Один проход: `list_roblox_studios` -> `get_studio_state` -> Play -> сценарии из задания через компактный `execute_luau` -> `get_console_output` -> Stop. Если Studio не найдена или Rojo не подключён — так и напиши, не пытайся обойти.
+2. **Playtest** (только если попросили): строго по `.agent/skills/studio-playtest/SKILL.md` — прочитай его перед запуском. Один проход:
+   - `list_roblox_studios`. Пустой список -> **сразу** верни `[PLAYTEST] Studio не подключена: откройте place в Studio и включите MCP; затем пусть вызывающий продолжит меня через SendMessage`. Не ищи обходных путей.
+   - Синхронизация Rojo: до Play проверь через `execute_luau` (`datamodel_type = "Edit"`), что новые/изменённые модули из задания есть в дереве (`ServerScriptService.Server.Services...`). Нет -> верни `[PLAYTEST] Rojo не синхронизирован: нужен rojo serve + Connect в плагине`.
+   - Play -> сценарии из задания через компактный `execute_luau` (`datamodel_type = "Server"`, возвращай одну строку `ключ=значение | ...`) -> `get_console_output` -> Stop (всегда, даже при ошибке).
+   - Помни: `execute_luau` грузит **свои копии** модулей (отдельный кэш `require`) — состояние реального сервера оттуда не видно; проверяй через `Players`, `Workspace`, атрибуты и Output.
+   - Сценария нет в задании -> не придумывай большой набор: базовый старт (сервер/клиент стартовали, нет `failed to load`/`error`) и отметь, что не проверено.
+3. **Продолжение** (по `SendMessage` вызывающего) — только то, что не удалось в прошлый раз; `check.ps1` повторяй, только если код менялся.
 
 ## Экономия контекста
 - Не выводи полные логи: только ошибки/предупреждения и итоговые строки.
