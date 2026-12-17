@@ -5,7 +5,7 @@
 
 - **Агент:** Claude Code
 - **Дата:** 2026-12-17
-- **Ветка / последний коммит:** `main` / «chore: shared Antigravity + Claude Code setup» / «refactor(raid): split RaidService into Raid/ submodules (phase 1)»
+- **Ветка / последний коммит:** `main` / «refactor(raid): split RaidService into Raid/ submodules (phase 1)»
 
 ## Сделано
 - `docs/REFACTOR_PLAN.md`, фаза 1: `RaidService.luau` 3381 -> 527 строк. Вынесено в `Services/Raid/`: `RaidState` (типы, константы, общие таблицы, хелперы), `RaidDefender`, `RaidStash`, `RaidPieces`, `RaidLifecycle`, `RaidRemotes`, `RaidPlacement` (все < 600).
