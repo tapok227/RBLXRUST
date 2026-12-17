@@ -2,7 +2,6 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
@@ -26,35 +25,45 @@ local VendorController = require(script.Parent.VendorController)
 local ProjectileController = require(script.Parent.ProjectileController)
 local BlueprintController = require(script.Parent.BlueprintController)
 local RecyclerController = require(script.Parent.RecyclerController)
+local State = require(script.Parent.Combat.CombatState)
+local CombatHud = require(script.Parent.Combat.CombatHud)
 
 type WeaponConfig = Types.WeaponConfig
 
-local TRACER_DURATION = 0.12
-local HITMARKER_DURATION = 0.15
+local createCrosshairGui = CombatHud.createCrosshairGui
+local flashHitmarker = CombatHud.flashHitmarker
+local spawnTracer = CombatHud.spawnTracer
+local updateCrosshairSpreadOffset = CombatHud.updateCrosshairSpreadOffset
+
 local AIM_RAY_MIN_DISTANCE = 250
+
 local MAX_RECOIL_PITCH_RAD = math.rad(18)
+
 local MAX_RECOIL_YAW_RAD = math.rad(12)
 
 local lastLocalAttack = 0
-local hitmarkerToken = 0
-local bowDrawing = false
-local bowDrawStart = 0
-local bowDrawSlot = 0
-local bowDrawWeaponId = ""
-local isCrouching = false
-local recoilPendingPitch = 0
-local recoilPendingYaw = 0
-local recoilRecoveryRate = 7.5
-local recoilShotIndex = 0
-local lastRecoilShotTime = 0
-local isInitialized = false
 
-local crosshairContainer: Frame? = nil
-local crosshairLines: { [string]: Frame } = {}
-local hitmarkerContainer: Frame? = nil
-local hitmarkerBars: { Frame } = {}
-local bowDrawBarBg: Frame? = nil
-local bowDrawBarFill: Frame? = nil
+local bowDrawing = false
+
+local bowDrawStart = 0
+
+local bowDrawSlot = 0
+
+local bowDrawWeaponId = ""
+
+local isCrouching = false
+
+local recoilPendingPitch = 0
+
+local recoilPendingYaw = 0
+
+local recoilRecoveryRate = 7.5
+
+local recoilShotIndex = 0
+
+local lastRecoilShotTime = 0
+
+local isInitialized = false
 
 local CombatController = {}
 
@@ -110,174 +119,6 @@ local function findTargetCharacterFromPart(inst: Instance): (Model?, boolean)
 		current = current.Parent
 	end
 	return nil, false
-end
-
-local function createCrosshairGui()
-	local localPlayer = Players.LocalPlayer
-	if not localPlayer then
-		return
-	end
-	local playerGui = localPlayer:WaitForChild("PlayerGui") :: PlayerGui
-
-	local existing = playerGui:FindFirstChild("CrosshairGui")
-	if existing then
-		existing:Destroy()
-	end
-
-	local screenGui = Instance.new("ScreenGui")
-	screenGui.Name = "CrosshairGui"
-	screenGui.ResetOnSpawn = false
-	screenGui.IgnoreGuiInset = true
-	screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-
-	local container = Instance.new("Frame")
-	container.Name = "CrosshairContainer"
-	container.AnchorPoint = Vector2.new(0.5, 0.5)
-	container.Position = UDim2.fromScale(0.5, 0.5)
-	container.Size = UDim2.fromOffset(24, 24)
-	container.BackgroundTransparency = 1
-	container.Parent = screenGui
-
-	local centerDot = Instance.new("Frame")
-	centerDot.Name = "CenterDot"
-	centerDot.AnchorPoint = Vector2.new(0.5, 0.5)
-	centerDot.Position = UDim2.fromScale(0.5, 0.5)
-	centerDot.Size = UDim2.fromOffset(4, 4)
-	centerDot.BackgroundColor3 = Color3.new(1, 1, 1)
-	centerDot.BackgroundTransparency = 0.1
-	centerDot.BorderSizePixel = 0
-	centerDot.Parent = container
-
-	local lineSpecs = {
-		{ Name = "Top", Pos = UDim2.new(0.5, 0, 0.5, -7), Size = UDim2.fromOffset(2, 6) },
-		{ Name = "Bottom", Pos = UDim2.new(0.5, 0, 0.5, 7), Size = UDim2.fromOffset(2, 6) },
-		{ Name = "Left", Pos = UDim2.new(0.5, -7, 0.5, 0), Size = UDim2.fromOffset(6, 2) },
-		{ Name = "Right", Pos = UDim2.new(0.5, 7, 0.5, 0), Size = UDim2.fromOffset(6, 2) },
-	}
-
-	table.clear(crosshairLines)
-	for _, spec in lineSpecs do
-		local line = Instance.new("Frame")
-		line.Name = spec.Name
-		line.AnchorPoint = Vector2.new(0.5, 0.5)
-		line.Position = spec.Pos
-		line.Size = spec.Size
-		line.BackgroundColor3 = Color3.new(1, 1, 1)
-		line.BackgroundTransparency = 0.25
-		line.BorderSizePixel = 0
-		line.Parent = container
-		crosshairLines[spec.Name] = line
-	end
-
-	local hitFrame = Instance.new("Frame")
-	hitFrame.Name = "Hitmarker"
-	hitFrame.AnchorPoint = Vector2.new(0.5, 0.5)
-	hitFrame.Position = UDim2.fromScale(0.5, 0.5)
-	hitFrame.Size = UDim2.fromOffset(24, 24)
-	hitFrame.BackgroundTransparency = 1
-	hitFrame.Visible = false
-	hitFrame.Parent = container
-
-	table.clear(hitmarkerBars)
-	local barSpecs = {
-		{ Name = "TopLeft", Pos = UDim2.new(0.5, -6, 0.5, -6), Rot = 45 },
-		{ Name = "TopRight", Pos = UDim2.new(0.5, 6, 0.5, -6), Rot = -45 },
-		{ Name = "BottomLeft", Pos = UDim2.new(0.5, -6, 0.5, 6), Rot = -45 },
-		{ Name = "BottomRight", Pos = UDim2.new(0.5, 6, 0.5, 6), Rot = 45 },
-	}
-
-	for _, spec in barSpecs do
-		local bar = Instance.new("Frame")
-		bar.Name = spec.Name
-		bar.AnchorPoint = Vector2.new(0.5, 0.5)
-		bar.Position = spec.Pos
-		bar.Size = UDim2.fromOffset(2, 7)
-		bar.Rotation = spec.Rot
-		bar.BackgroundColor3 = Color3.new(1, 1, 1)
-		bar.BorderSizePixel = 0
-		bar.Parent = hitFrame
-		table.insert(hitmarkerBars, bar)
-	end
-
-	local drawBg = Instance.new("Frame")
-	drawBg.Name = "BowDrawBarBg"
-	drawBg.AnchorPoint = Vector2.new(0.5, 0.5)
-	drawBg.Position = UDim2.new(0.5, 0, 0.5, 22)
-	drawBg.Size = UDim2.fromOffset(52, 5)
-	drawBg.BackgroundColor3 = Color3.fromRGB(18, 20, 26)
-	drawBg.BackgroundTransparency = 0.25
-	drawBg.BorderSizePixel = 0
-	drawBg.Visible = false
-	drawBg.Parent = container
-
-	local drawFill = Instance.new("Frame")
-	drawFill.Name = "BowDrawBarFill"
-	drawFill.Size = UDim2.fromScale(0, 1)
-	drawFill.BackgroundColor3 = Color3.fromRGB(160, 160, 170)
-	drawFill.BorderSizePixel = 0
-	drawFill.Parent = drawBg
-
-	crosshairContainer = container
-	hitmarkerContainer = hitFrame
-	bowDrawBarBg = drawBg
-	bowDrawBarFill = drawFill
-	screenGui.Parent = playerGui
-end
-
-local function flashHitmarker(isHeadshot: boolean)
-	if not hitmarkerContainer then
-		return
-	end
-
-	hitmarkerToken += 1
-	local myToken = hitmarkerToken
-
-	local color = if isHeadshot then Color3.fromRGB(255, 65, 65) else Color3.new(1, 1, 1)
-	for _, bar in hitmarkerBars do
-		bar.BackgroundColor3 = color
-	end
-	hitmarkerContainer.Visible = true
-
-	task.delay(HITMARKER_DURATION, function()
-		if hitmarkerToken == myToken and hitmarkerContainer then
-			hitmarkerContainer.Visible = false
-		end
-	end)
-end
-
-local function spawnTracer(startPos: Vector3, endPos: Vector3, isHeadshot: boolean)
-	local delta = endPos - startPos
-	local dist = delta.Magnitude
-	if dist < 0.1 then
-		return
-	end
-
-	local tracer = Instance.new("Part")
-	tracer.Name = "WeaponTracer"
-	tracer.Anchored = true
-	tracer.CanCollide = false
-	tracer.CanQuery = false
-	tracer.CanTouch = false
-	tracer.CastShadow = false
-	tracer.Material = Enum.Material.Neon
-	tracer.Color = if isHeadshot then Color3.fromRGB(255, 110, 60) else Color3.fromRGB(255, 235, 140)
-	tracer.Transparency = 0.25
-	tracer.Size = Vector3.new(0.12, 0.12, dist)
-	tracer.CFrame = CFrame.lookAt(startPos, endPos) * CFrame.new(0, 0, -dist * 0.5)
-	tracer.Parent = Workspace.CurrentCamera or Workspace
-
-	local tween = TweenService:Create(
-		tracer,
-		TweenInfo.new(TRACER_DURATION, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-		{ Transparency = 1 }
-	)
-	tween:Play()
-
-	task.delay(TRACER_DURATION, function()
-		if tracer.Parent then
-			tracer:Destroy()
-		end
-	end)
 end
 
 local function isCombatBlockedByItem(): boolean
@@ -372,22 +213,6 @@ local function applyRecoilKick(weapon: WeaponConfig)
 	recoilPendingYaw = math.clamp(recoilPendingYaw + math.rad(yawDeg), -MAX_RECOIL_YAW_RAD, MAX_RECOIL_YAW_RAD)
 end
 
-local function updateCrosshairSpreadOffset(spreadDeg: number)
-	local offset = math.floor(7 + spreadDeg * 2.4 + 0.5)
-	if crosshairLines.Top then
-		crosshairLines.Top.Position = UDim2.new(0.5, 0, 0.5, -offset)
-	end
-	if crosshairLines.Bottom then
-		crosshairLines.Bottom.Position = UDim2.new(0.5, 0, 0.5, offset)
-	end
-	if crosshairLines.Left then
-		crosshairLines.Left.Position = UDim2.new(0.5, -offset, 0.5, 0)
-	end
-	if crosshairLines.Right then
-		crosshairLines.Right.Position = UDim2.new(0.5, offset, 0.5, 0)
-	end
-end
-
 local function computeAimData(weapon: WeaponConfig): (Vector3?, Vector3?, Model?, boolean, Model?)
 	local camera = Workspace.CurrentCamera
 	local character, hrp = getAliveCharacter()
@@ -441,11 +266,11 @@ end
 
 local function cancelBowDraw()
 	bowDrawing = false
-	if bowDrawBarBg then
-		bowDrawBarBg.Visible = false
+	if State.bowDrawBarBg then
+		State.bowDrawBarBg.Visible = false
 	end
-	if bowDrawBarFill then
-		bowDrawBarFill.Size = UDim2.fromScale(0, 1)
+	if State.bowDrawBarFill then
+		State.bowDrawBarFill.Size = UDim2.fromScale(0, 1)
 	end
 end
 
@@ -624,8 +449,8 @@ function CombatController.Init()
 
 	RunService.RenderStepped:Connect(function()
 		local uiOpen = isAnyUiOpen()
-		if crosshairContainer then
-			crosshairContainer.Visible = not uiOpen
+		if State.crosshairContainer then
+			State.crosshairContainer.Visible = not uiOpen
 		end
 
 		local weaponId, weapon = getEquippedWeapon()
@@ -653,17 +478,17 @@ function CombatController.Init()
 			local drawFull = weapon.DrawFullTime :: number
 			local fillRatio = math.clamp(elapsed / math.max(0.01, drawFull), 0, 1)
 
-			if bowDrawBarBg then
-				bowDrawBarBg.Visible = true
+			if State.bowDrawBarBg then
+				State.bowDrawBarBg.Visible = true
 			end
-			if bowDrawBarFill then
-				bowDrawBarFill.Size = UDim2.fromScale(fillRatio, 1)
+			if State.bowDrawBarFill then
+				State.bowDrawBarFill.Size = UDim2.fromScale(fillRatio, 1)
 				if elapsed < drawMin then
-					bowDrawBarFill.BackgroundColor3 = Color3.fromRGB(150, 150, 160)
+					State.bowDrawBarFill.BackgroundColor3 = Color3.fromRGB(150, 150, 160)
 				elseif elapsed >= drawFull then
-					bowDrawBarFill.BackgroundColor3 = Color3.fromRGB(85, 230, 120)
+					State.bowDrawBarFill.BackgroundColor3 = Color3.fromRGB(85, 230, 120)
 				else
-					bowDrawBarFill.BackgroundColor3 = Color3.fromRGB(245, 200, 75)
+					State.bowDrawBarFill.BackgroundColor3 = Color3.fromRGB(245, 200, 75)
 				end
 			end
 		end

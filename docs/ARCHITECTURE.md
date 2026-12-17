@@ -19,9 +19,9 @@
 - `BASE_WALK_SPEED`, `SPRINT_WALK_SPEED`, `MAX_STAMINA`, `WELL_FED_*`, `COMBAT_REGEN_COOLDOWN` -> Параметры спринта, выносливости и сытости.
 - `VendorHub`, `Raid`, `DefenseCapacity`, `Recycler` -> Параметры Safe Hub, рейдов (`MaxLives = 3`, `TcHackDuration = 10`, `OutpostRadius = 28`), бюджета защит (`[0..3] = 30/60/100/150`) и переработчика.
 
-### `Types` (`src/shared/Types.luau`)
+### `Types` (`src/shared/Types/init.luau` + `Inventory`, `Base`, `Combat`, `Raid` — типы по доменам, `init` их реэкспортирует)
 - Константы: `INVENTORY_SIZE = 30`, `HOTBAR_SIZE = 6`, `MAX_GATHER_DISTANCE_SERVER = 14`, `MAX_LOOT_DISTANCE = 14`, `MAX_BUILD_DISTANCE = 20`, `CURRENT_SCHEMA_VERSION = 9`, `CURRENT_DATA_VERSION = 9`.
-- Основные типы: `PlayerData`, `InventorySlot`, `SurvivalStats`, `BuildPieceType`, `BuildTier`, `SavedBuildPiece`, `BaseSnapshot`, `BaseBlueprintSlot`, `ToolCupboardState`, `RaidIntelCard`, `RaidHudState`, `ExtractionState`, `TransferPayload`, `BallisticShotRequest`, `ExplosionRequest`, `NetResult<T>`.
+- Основные типы: `PlayerData`, `InventorySlot`, `BuildPieceType`, `SavedBuildPiece`, `BaseSnapshot`, `ToolCupboardState`, `RaidHudState`, `TransferPayload`, `BallisticShotRequest`, `NetResult<T>`.
 - `Types.IsFiniteNumber`, `IsValidInteger`, `IsValidString`, `IsValidVector3`, `IsValidInventorySlot`, `IsValidModuleType`, `IsValidBuildingTier`, `IsValidShotRequest`, `IsValidExplosionRequest`, `IsValidTransferPayload`, `IsValidBuildPlaceArgs` -> Runtime-валидация сетевых аргументов.
 
 ### `Signal` (`src/shared/Signal.luau`) & `Janitor` (`src/shared/Janitor.luau`)
@@ -50,11 +50,11 @@
 - `BaseSerializer.EncodeBase64(buf)` / `DecodeBase64(encoded)` / `ComputeCRC32(buf)` -> Base64 и контрольная сумма IEEE CRC32.
 - `BaseSerializer.SerializeBase(blocks, originCFrame?)` / `DeserializeBase(encoded, originCFrame?)` -> Сериализация базы и чертежей в Base64-строку.
 
-### `BuildingGeometry` (`src/shared/BuildingGeometry.luau`)
+### `BuildingGeometry` (`src/shared/BuildingGeometry/init.luau`, API реэкспортируется из `Common`, `Sockets`, `Overlap`, `Visuals`)
 - `CanonicalPieceType(pieceType)` / `IsFullHeightWall(pieceType)` / `GetWallBodyHeight(pieceType)` -> Нормализация типов и высоты стен (`wall`, `half_wall`, `quarter_wall`).
 - `ComposeWorldCFrame(x, y, z, rotY)` / `GetPieceWorldCFrame(piece, originOffset?)` -> Сборка мирового `CFrame` с опорой на нижнюю плоскость.
 - `ComputeMaxHp(pieceType, tier)` -> Максимальный HP блока.
-- `CreateModel(pieceType, worldCF, isGhost, nameOverride?, mountSurface?)` -> Генерация примитивной модели (`Part`/`WedgePart`) с `PrimaryPart`.
+- `CreateModel(pieceType, worldCF, isGhost, nameOverride?, mountSurface?)` -> Модель из примитивов с `PrimaryPart`; ветки по типам — `StructureModels`/`DeployableModels`/`DefenseModels.Build` (`nil` = не своя группа).
 - `ApplyTierVisuals(model, pieceType, tier)` / `ApplyWearVisuals(model, pieceType, tier, hp, maxHp)` -> Материалы тира и визуальный износ (`< 60%` / `< 30%` HP).
 - `AttachDoorPanel(model, worldCF, tier, isOpen?)` / `SetDoorOpen(model, isOpen)` -> Створка двери в `doorway`.
 - `SetGhostColor(model, color)` -> Окраска фантома (`Green`/`Blue`/`Red`).
@@ -180,6 +180,8 @@
 
 ## 4. Клиентские контроллеры (`StarterPlayer.StarterPlayerScripts.Client.Controllers`)
 
+Подмодули крупных контроллеров — в папках `Building/`, `Raid/`, `ToolCupboard/`, `Crafting/`, `Vendor/`, `Projectile/`, `Combat/` (загрузчик их пропускает): `*State` — общее состояние (скаляры только полями `State.x`), API контроллера — через `Bind(controller)`.
+
 - `InventoryController`: `.Changed`, `.GetInventory()`, `.GetSlot(i)`, `.OnChanged(cb)`, `.RequestMove(from, to)`, `.Init()`.
 - `HotbarController`: `.SelectionChanged`, `.SelectSlot(i)`, `.GetSelectedSlot()`, `.Init()`.
 - `InventoryUIController`: `.OpenChanged`, `.IsOpen()`, `.SetOpen(open)`, `.Toggle()`, `.RegisterSlotInterceptor(fn)`, `.Init()`.
@@ -196,7 +198,7 @@
 - `ProjectileController`: `.SpawnLocalProjectile(...)`, `.GetActiveVisualCount()`, `.Init()` — визуал ракет, стрел и гранат (`emp_grenade`, `smoke_grenade`).
 - `WorldEventController`: `.IsBannerVisible()`, `.GetActiveBeaconCount()`, `.Init()`.
 - `ExtractionController`: `.IsVisible()`, `.GetState()`, `.Init()`.
-- `BuildingController`: `.IsBaseMode()`, `.CanBuild()`, `.IsBuildMode()`, `.SetBuildMode(enabled)`, `.GetPieces()`, `.Init()` — превью строительства (`building_plan`, `hammer`, `repair_hammer`, ловушки), кэшированный `RaycastParams` и палитра блоков.
+- `BuildingController`: `.IsBaseMode()`, `.CanBuild()`, `.IsBuildMode()`, `.SetBuildMode(enabled)`, `.GetPieces()`, `.Init()` — строительство; `Building/BuildQueries` (проверки, призрак), `BuildUI`, `BuildHammer`, `BuildPreview` (рендер-цикл превью).
 - `ToolCupboardController`: `.IsOpen()`, `.Close()`, `.GetState()`, `.Init()` — окно TC (содержание, `BaseTier`, слои защиты, `DefenseCapacity`, вкладка «Планировки» и кнопка `Self-Raid`).
 - `DefenseController`: `.IsOpen()`, `.Close()`, `.Init()` — окно турелей/ловушек, трассеры, лазер, ЭМИ-искры (`TurretEmp`).
 - `RaidController`: `.IsInRaid()`, `.IsSelectionOpen()`, `.GetHudState()`, `.OpenTargetList()`, `.CloseTargetList()`, `.Init()` — Рейд-терминал (3 карточки), рейд-HUD, баннер тревоги `RaidAlarmFrame` и `DefensePrepOverlay`.

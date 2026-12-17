@@ -4,7 +4,7 @@
 > Открывай только нужный диапазон (`<= 150` строк). `~Name` — local-функция. Показаны публичные `>= 10` и local `>= 40` строк, остальные — «+N мелких» (ищи по имени).
 > Назначение модулей и сигнатуры — `docs/ARCHITECTURE.md`. Вендорный `src/server/Vendor/` не индексируется.
 
-Всего: 106 файлов, 44978 строк; превышают лимит 600 строк: **17**.
+Всего: 140 файлов, 46136 строк; превышают лимит 600 строк: **8**.
 
 ## Сервер — сервисы
 
@@ -23,26 +23,11 @@
 
 ## Клиент — контроллеры
 
-| Файл | Строк | Функции и диапазоны |
-| --- | --- | --- |
-| `src/client/Controllers/BuildingController.luau` | 1953 | `~updateBuildUiVisuals` L393–518; `~raycastStructureUnderCursor` L520–565; `~handleHammerAction` L579–648; `~updateHammerHover` L672–840; `~updatePreviewAndHighlight` L882–1367; `~createBuildingGui` L1369–1684; `~onBaseStateSync` L1686–1727; `~syncModeFromEquippedTool` L1729–1779; `BuildingController.IsBaseMode` L1781–1791; `BuildingController.SetBuildMode` L1801–1826; `BuildingController.Init` L1858–1951; +30 мелких |
-| `src/client/Controllers/CombatController.luau` | 673 | `~createCrosshairGui` L115–225; `~computeAimData` L391–440; `CombatController.Init` L553–671; +16 мелких |
-| `src/client/Controllers/CraftingController.luau` | 776 | `~refreshRecipeCards` L168–213; `~buildRecipeCard` L257–365; `~createCraftingGui` L367–642; `CraftingController.SetOpen` L648–657; `CraftingController.Init` L689–774; +13 мелких |
-| `src/client/Controllers/ProjectileController.luau` | 949 | `~buildFallbackRocketLauncher` L59–133; `~buildFallbackRocket` L135–229; `~buildFallbackArrow` L231–325; `~spawnVisualBallistic` L519–577; `~refreshEquippedVisual` L601–643; `~onProjectileSpawn` L702–753; `~onExplosionEffect` L755–877; `ProjectileController.SpawnLocalProjectile` L879–911; `ProjectileController.Init` L921–947; +14 мелких |
-| `src/client/Controllers/RaidController.luau` | 1388 | `~createTargetRow` L150–278; `~createRaidGui` L334–827; `~onRaidListSync` L829–893; `~onRaidHudSync` L895–995; `~onRaidAlarmNotify` L1028–1100; `~tryPlaceExplosive` L1125–1184; `RaidController.OpenTargetList` L1265–1284; `RaidController.CloseTargetList` L1286–1295; `RaidController.Init` L1297–1386; +17 мелких |
-| `src/client/Controllers/ToolCupboardController.luau` | 946 | `~refreshUi` L132–395; `~createGui` L397–817; `~onToolCupboardSync` L819–903; `ToolCupboardController.Init` L922–944; +7 мелких |
-| `src/client/Controllers/VendorController.luau` | 696 | `~ensureStarterKitCard` L165–254; `~buildOfferCards` L256–386; `~createVendorGui` L388–549; `VendorController.SetOpen` L559–575; `VendorController.Init` L577–694; +7 мелких |
-
-Меньше 600 строк (читать по grep сигнатур): `BlueprintController.luau` (466), `ConsumableController.luau` (88), `DefenseController.luau` (505), `ExtractionController.luau` (200), `GatheringController.luau` (429), `HotbarController.luau` (234), `InventoryController.luau` (78), `InventoryUIController.luau` (427), `LootController.luau` (399), `MovementController.luau` (204), `RecyclerController.luau` (554), `SurvivalHudController.luau` (501), `WorldEventController.luau` (389).
+Меньше 600 строк (читать по grep сигнатур): `BlueprintController.luau` (466), `BuildHammer.luau` (303), `BuildPreview.luau` (547), `BuildQueries.luau` (447), `BuildState.luau` (100), `BuildUI.luau` (519), `BuildingController.luau` (287), `CombatHud.luau` (205), `CombatState.luau` (20), `CombatController.luau` (498), `ConsumableController.luau` (88), `CraftGui.luau` (434), `CraftState.luau` (88), `CraftView.luau` (206), `CraftingController.luau` (170), `DefenseController.luau` (505), `ExtractionController.luau` (200), `GatheringController.luau` (429), `HotbarController.luau` (234), `InventoryController.luau` (78), `InventoryUIController.luau` (427), `LootController.luau` (399), `MovementController.luau` (204), `FallbackModels.luau` (383), `ProjectileState.luau` (31), `ProjectileVfx.luau` (384), `ProjectileController.luau` (229), `RaidEvents.luau` (301), `RaidGui.luau` (521), `RaidState.luau` (54), `RaidTargets.luau` (288), `RaidController.luau` (352), `RecyclerController.luau` (554), `SurvivalHudController.luau` (501), `TcGui.luau` (454), `TcState.luau` (57), `TcView.luau` (371), `ToolCupboardController.luau` (154), `VendorCards.luau` (358), `VendorGui.luau` (184), `VendorState.luau` (53), `VendorController.luau` (194), `WorldEventController.luau` (389).
 
 ## Shared
 
-| Файл | Строк | Функции и диапазоны |
-| --- | --- | --- |
-| `src/shared/BuildingGeometry.luau` | 1807 | `BuildingGeometry.ConvertLegacyGridPiece` L184–202; `BuildingGeometry.GetPieceWorldCFrame` L204–218; `BuildingGeometry.CreateModel` L229–874; `BuildingGeometry.ApplyTierVisuals` L878–1032; `BuildingGeometry.ApplyWearVisuals` L1042–1157; `BuildingGeometry.SetDoorOpen` L1159–1171; `BuildingGeometry.AttachDoorPanel` L1173–1200; `BuildingGeometry.GetPieceSockets` L1211–1232; `BuildingGeometry.IsSocketCompatible` L1243–1283; `BuildingGeometry.GetSocketSlotKey` L1285–1301; `BuildingGeometry.ComputeSnappedCFrame` L1303–1358; `BuildingGeometry.InferRotStepFromCFrame` L1360–1386; `BuildingGeometry.DoesPieceOccupySocket` L1388–1421; `BuildingGeometry.GetOverlapBoxes` L1423–1529; `BuildingGeometry.CheckParallelWallStacking` L1540–1608; `BuildingGeometry.IsNoBuildInstance` L1610–1629; `BuildingGeometry.CheckWorldOverlap` L1740–1805; +18 мелких |
-| `src/shared/Types.luau` | 1006 | `Types.IsValidShotRequest` L896–934; `Types.IsValidExplosionRequest` L936–950; `Types.IsValidTransferPayload` L952–991; `Types.IsValidBuildPlaceArgs` L993–1004; +12 мелких |
-
-Меньше 600 строк (читать по grep сигнатур): `Ballistics.luau` (421), `BaseSerializer.luau` (483), `Config.luau` (278), `BuildingConfig.luau` (478), `Consumables.luau` (68), `Defenses.luau` (111), `Explosives.luau` (22), `Items.luau` (300), `LootTables.luau` (160), `Nodes.luau` (37), `NPCs.luau` (160), `Projectiles.luau` (61), `Recipes.luau` (518), `Recycling.luau` (257), `Tools.luau` (46), `Vendors.luau` (280), `Weapons.luau` (122), `Janitor.luau` (71), `Net.luau` (137), `Signal.luau` (90).
+Меньше 600 строк (читать по grep сигнатур): `Ballistics.luau` (421), `BaseSerializer.luau` (483), `Common.luau` (148), `DefenseModels.luau` (305), `DeployableModels.luau` (208), `init.luau` (78), `Overlap.luau` (427), `Sockets.luau` (311), `StructureModels.luau` (210), `Visuals.luau` (341), `Config.luau` (278), `BuildingConfig.luau` (478), `Consumables.luau` (68), `Defenses.luau` (111), `Explosives.luau` (22), `Items.luau` (300), `LootTables.luau` (160), `Nodes.luau` (37), `NPCs.luau` (160), `Projectiles.luau` (61), `Recipes.luau` (518), `Recycling.luau` (257), `Tools.luau` (46), `Vendors.luau` (280), `Weapons.luau` (122), `Janitor.luau` (71), `Net.luau` (137), `Signal.luau` (90), `Base.luau` (274), `Combat.luau` (174), `init.luau` (397), `Inventory.luau` (172), `Raid.luau` (115).
 
 ## Точки входа
 
