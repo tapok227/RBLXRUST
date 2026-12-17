@@ -160,6 +160,14 @@
   - `Raid/RaidIntel.luau` -> `ComputeBaseIntel`, `BuildPresetBaseForTarget`, `GetIntelPool`, `RefreshIntelPool`.
   - `Raid/RaidExplosives.luau` -> `CreateExplosiveVisual`, `HasExplosionLineOfSight` (5-лучевая окклюзия), `TriggerExplosion`, `DetonateExplosive`, `TriggerEmpPulse`, `TriggerSmokeCloud`.
   - `Raid/RaidOutpost.luau` -> `SpawnRaidOutpost`, `ExtractionStash`, `RaidSupplyCrate`, `CollectStashBatch`, `SpawnDroppedLootBag`.
+  - `Raid/RaidState.luau` -> типы `RaidSession`/записей, константы, общие таблицы состояния (`ActiveSessions`, `TeleportInProgress`, `PendingTeleports`, ...) и хелперы (`SyncSessionHud`, `SendBuildFeedback`, `TeleportCharacterToPosition`, `ApplySpawnProtection`). Ни от кого из `Raid/*` новых не зависит.
+  - `Raid/RaidDefender.luau` -> отчёты обороны (`DeliverDefenseReports`, `RecordDefenseReport`), тревога (`TriggerActiveRaidAlarm`, `DispatchAlarmToOnlinePlayer`, `OnRaidAlarmResponse`), защитник (`AttachDefenderToSession`, `GrantDefenderCombatKit`, `ReturnDefenderAfterRaid`).
+  - `Raid/RaidStash.luau` -> TC-hack (`StartTcHack`, `MarkTcCaptured`, `CancelTcHack`, `NotifyRaiderDamaged`) и экстракция тайника (`TryExtractFromRaid`, `StartStashExtraction`, `CompleteStashExtraction`); `Bind({ FinishRaidSession })`.
+  - `Raid/RaidPieces.luau` -> постройки цели (`SpawnRaidTargetBase`, `CreateRaidPieceModel`, `DestroyRaidPiece`, `DamageRaidPiece`, `UpdatePieceDamageBillboard`) и `GetExplosionDeps`.
+  - `Raid/RaidLifecycle.luau` -> сессия: `CreateRaidSessionRecord`, `StartRaidSession`, `FinishRaidSession`, `FailRaidSession`, `CleanupSession`, возвраты Studio/Self-Raid, жизни рейдера, таймер.
+  - `Raid/RaidRemotes.luau` -> терминал и телепорт: `OnRaidListRequest`, `OnRaidRefreshRequest`, `OnStartRaidRequest`, `OnRaidExtract/TcHack/AbandonRequest`, `OnTeleportInitFailed`; `Bind({ EnterStudioMockRaid })`.
+  - `Raid/RaidPlacement.luau` -> `OnRaidBuildPlaceRequest` (стройка кибитки) и `OnPlaceExplosiveRequest` (установка C4 с LOS).
+  - Порядок `require` (без циклов): `State` -> `Defender` -> `Stash` -> `Pieces` -> `Lifecycle` -> `Remotes`/`Placement` -> `RaidService`; обратные вызовы — только через `Bind(deps)`.
 - `HasExplosionLineOfSight` / `TriggerExplosion` / `TriggerEmpPulse` / `TriggerSmokeCloud` / `DamageRaidPiece` / `NotifyRaiderDamaged` -> Взрывы, тактические гаджеты и урон в рейде.
 - `EnterStudioMockRaid` / `StartSelfRaid` / `IsPlayerInRaid` / `GetActiveSessionInfo` / `Init()` -> Сессии рейда/Self-Raid, взлом TC, 18с экстракция `ExtractionStash` и онлайн-сигнализация (`MessagingService`).
 
