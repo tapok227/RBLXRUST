@@ -80,6 +80,7 @@
 - `GetData` / `GetProfileSnapshot` / `GetInventorySlot` / `SetInventorySlot` / `GetField` / `SetField` / `UpdateProfile` -> Безопасные геттеры/сеттеры профиля.
 - `OnDataLoaded` / `OnBeforeUnload` / `ReleaseForTeleport` / `RestoreAfterFailedTeleport` -> Жизненный цикл профиля.
 - `RegisterRaidableBase` / `GetRaidTargets` / `GetPresetTier` / `LoadBaseSnapshot` / `RecordRaidDefenseReport` / `ConsumeDefenseReports` / `AppendDefenseLog` -> Индексация баз, пресеты и отчёты обороны.
+- `Services/Data/` (API реэкспортирует `DataService`; `require`: State -> Serialization -> BaseSerialization -> Migrations -> RaidRegistry -> ProfileSession): `DataState` (константы, шаблон, `PlayerStore`, общие таблицы), `Serialization` (`serialize*/deserialize*`), `BaseSerialization` (база, чертежи баз), `Migrations` (шаги `vN -> vN+1`), `RaidRegistry` (рейд-цели, отчёты), `ProfileSession` (загрузка/выгрузка, хеш, transfer/teleport).
 
 ### `TeleportService` (`src/server/Services/TeleportService.luau`)
 - `TransferPlayer(player, options): TransferReceipt` -> Транзакционный переход **Commit-Before-Teleport** (Lock -> Flush + `InventoryHash` + `TransferNonce` в `MemoryStoreService` -> `ReleaseForTeleport` -> `TeleportAsync` с откатом при сбое).
