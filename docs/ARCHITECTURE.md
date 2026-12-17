@@ -42,7 +42,7 @@
 
 ### Конфиги (`src/shared/configs/`)
 - `Items.luau`, `Consumables.luau`, `Tools.luau`, `Nodes.luau`, `Recipes.luau` -> Декларативные таблицы предметов, расходников, инструментов, нод и 27+ рецептов крафта.
-- `Vendors.luau`, `Recycling.luau`, `Weapons.luau`, `Projectiles.luau`, `Explosives.luau`, `LootTables.luau`, `NPCs.luau`, `Defenses.luau` -> Данные торговцев, переработки, оружия, снарядов, взрывчатки, лута, NPC и защит.
+- `Vendors.luau`, `Recycling.luau`, `Weapons.luau`, `Projectiles.luau`, `Explosives.luau`, `LootTables.luau`, `NPCs.luau`, `Defenses.luau` -> Данные контента.
 - `BuildingConfig.luau` -> Параметры сетки (`GridSize = 12`, `WallHeight = 10`), `PieceOrder` (26 модулей), тиры и `BuildingConfig.ComputeExplosionDamage(rawDamage, pieceType, tier, hasDoor?)`.
 
 ### `BaseSerializer` (`src/shared/BaseSerializer.luau`)
@@ -110,7 +110,7 @@
 ### `RecyclerService` (`src/server/Services/RecyclerService.luau`)
 - `Init()` -> Очередь переработки (`6 -> 6` слотов, тик `3.0` с, `EfficiencyMultiplier` `1.2` РТ / `0.8` Safe Hub), обработка `RecyclerAction` и `RecyclerStateSync`.
 
-### `VendorService` (`src/server/Services/VendorService.luau`)
+### `VendorService` (`src/server/Services/VendorService.luau` + `Vendors/VendorModels` — модели хаба)
 - `SpawnBaseVendorHub()` / `DespawnBaseVendorHub()` / `BindStaticVendorHub(container)` -> Управление зоной `VendorHubZone` на `PlayerBase` и в `QA_TestArena`.
 - `Init()` -> Обработка `VendorOpen`, `VendorTradeRequest` и `VendorStarterKitRequest` (`quartermaster`).
 
@@ -118,7 +118,8 @@
 - `GetStats` / `GetStamina` / `AddStamina` / `ResetSprintState` / `ApplyBleeding` / `ClearBleeding` -> Статы выживания, выносливость, кровотечение и `WellFed`.
 - `Init()` -> Тик выживания (`2.0` с), `Heartbeat` спринта (`16 <-> 24` с `SlowMultiplier`), `UseConsumable` и спавн рюкзака при смерти.
 
-### `LootService` (`src/server/Services/LootService.luau`)
+### `LootService` (`src/server/Services/LootService.luau` + `Loot/`)
+- `Loot/`: `LootState` (типы, таблицы, хелперы слотов/зрителей), `LootPoi` (POI-ящики), `LootRemotes` (Remote); API сервиса — через `Bind`.
 - `RollLootTable(tableId, mapTierOverride?)` -> Генерация лута с `Config.MapLootScaling`.
 - `RegisterSlotsContainer` / `RegisterStorageContainer` / `SpawnTemporaryContainer` / `UnregisterContainer` / `DestroyContainer` -> Жизненный цикл контейнеров.
 - `OpenContainerForPlayer` / `CloseContainerForPlayer` / `GetContainerState` / `IsContainerDepleted` / `DepositToStorageContainer` / `ClearContainerSlots` -> Работа с открытыми контейнерами.
@@ -127,31 +128,34 @@
 - `TriggerAirdropNow(descentTimeOverride?)` / `GetActiveAirdropModel()` / `GetActiveAirdropContainerId()` / `Init()` -> Цикл Supply Drop (раз в `420` с).
 
 ### `CombatService` (`src/server/Services/CombatService.luau`)
-- `GetEquippedWeapon(player)` / `Init()` -> Валидация `AttackRequest` (`BallisticShotRequest`), `FireRate`, `validateAttackOrigin`, параболические снаряды (`Ballistics.Spawn`), hitscan с `SmokeVolume`, секторный ближний бой и урон по постройкам.
+- `GetEquippedWeapon(player)` / `Init()` -> Валидация `AttackRequest`, `FireRate`, origin, снаряды (`Ballistics.Spawn`), hitscan со `SmokeVolume`, ближний бой, урон по постройкам.
 
-### `NPCService` (`src/server/Services/NPCService.luau`)
-- `GetActiveCount()` / `SpawnFromMarker(marker)` / `DespawnAll()` / `Init()` -> ИИ охранников/учёных РТ, мирных животных и хищников (только `MainMap` при активных игроках), лут-мешки и респавн.
+### `NPCService` (`src/server/Services/NPCService.luau` + `NPC/`)
+- `NPC/`: `NpcCommon` (типы, константы, LOS), `NpcModels`, `NpcCombat` (очередь, HP-бар), `NpcBrain`.
+- `GetActiveCount()` / `SpawnFromMarker(marker)` / `DespawnAll()` / `Init()` -> ИИ охранников, животных и хищников (только `MainMap` при игроках), лут-мешки, респавн.
 
 ### `ExtractionService` (`src/server/Services/ExtractionService.luau`)
 - `CanAccessMap(player, mapKey, playerBaseTier)` / `GetExtractionState(player)` / `IsInCombatCooldown(player)` / `RecordDamage(player)` / `Init()` -> Допуск к `MainMap_Tier1/2/3`, зоны эвакуации и переход через `TeleportService`.
 
-### `BuildingValidator` (`src/server/Services/BuildingValidator.luau`)
-- `ComputeDefenseCapacity(pieces, baseTier)` -> Подсчёт бюджета `DefenseCapacity`.
-- `QuantizeSocketWorldKey` / `GetWorldSocketKeyForPiece` / `RegisterOccupationsForRecord` / `UnregisterSocketsForPiece` -> Учёт занятых сокетов и общих граней.
-- `HasSupportingWallOnEdges` / `CheckParallelWallStacking` / `IsInRaidOutpostZone` / `IsPointInRaidOutpostOrBuffer` -> Проверки опор, анти-стакинга (включая вертикальные интервалы `half_wall`/`quarter_wall`) и зоны кибитки.
-- `CheckMaxWallsToTC` (`CanReachToolCupboard`) -> 0-1 BFS подсчёт слоёв защиты до TC (`<= 2`, учёт `half_wall` и `sloped_roof`).
-- `FindUnsupportedPieces(pieces, removedUids?)` -> BFS устойчивости от фундаментов (исключая `quarter_wall`).
+### `BuildingValidator` (`src/server/Services/BuildingValidator.luau` + `Building/`, API реэкспортируется)
+- `ComputeDefenseCapacity(pieces, baseTier)` -> Бюджет `DefenseCapacity` (`DefensePlacement`).
+- `QuantizeSocketWorldKey` / `GetWorldSocketKeyForPiece` / `RegisterOccupationsForRecord` / `UnregisterSocketsForPiece` -> Занятые сокеты и общие грани (`Sockets`).
+- `HasSupportingWallOnEdges` / `CheckParallelWallStacking` / `IsInRaidOutpostZone` / `IsPointInRaidOutpostOrBuffer` -> Опоры, анти-стакинг (`half_wall`/`quarter_wall`) и зоны кибитки (`PlacementChecks`).
+- `CheckMaxWallsToTC` (`CanReachToolCupboard`) -> 0-1 BFS подсчёт слоёв защиты до TC (`<= 2`, учёт `half_wall` и `sloped_roof`; `TcReach`).
+- `FindUnsupportedPieces(pieces, removedUids?)` -> BFS устойчивости от фундаментов (кроме `quarter_wall`; `Stability`).
 - `CheckWorldOverlap(...)` / `ValidatePlacement(input)` -> Полная валидация размещения блоков и защит (включая запрет надстройки на `quarter_wall` и `WedgePart` probe).
 
-### `DefenseService` (`src/server/Services/DefenseService.luau`)
-- `BindRaidHooks(hooks)` / `RegisterDefense(options)` / `UnregisterDefense(uid)` / `UpdateDefenseHp(uid, hp, maxHp?)` / `DisableTurretsInRadius(origin, radius, duration)` / `GetActiveCount()` -> Реестр ловушек, турелей и `hbhf_sensor`/`smart_door`, ЭМИ-отключение.
+### `DefenseService` (`src/server/Services/DefenseService.luau` + `Defense/`)
+- `Defense/`: `DefenseState` (типы, таблицы, боезапас, UI), `DefenseTargeting` (цели, LOS, урон, замедление), `Traps`, `Turrets` (+ HBHF, `smart_door`).
+- `BindRaidHooks` / `RegisterDefense` / `UnregisterDefense` / `UpdateDefenseHp` / `DisableTurretsInRadius` / `GetActiveCount` -> Реестр ловушек, турелей и `hbhf_sensor`/`smart_door`, ЭМИ-отключение.
 - `Init()` -> Патроны (`DefenseSync`/`DefenseAction`), цикл `Heartbeat` с LoS-проверкой (и обрывом на `SmokeVolume`), `hbhf_sensor` -> `smart_door`, `SlowMultiplier`.
 
 ### `BaseService` (`src/server/Services/BaseService.luau` + `Base/`)
 - Подмодули:
   - `Base/BaseUpkeep.luau` -> `BaseTier`, содержание, `ProcessUpkeepAndDecay`, начисление `Scrap`/лута в TC, `PackBaseSnapshot`/`UnpackBaseSnapshot`, `ValidateLoadedBasePieces`.
-  - `Base/BaseBlueprints.luau` -> Сохранение/загрузка планировок базы (`builtin_2x2` + 2 слота).
-  - `Base/BaseGhosts.luau` -> Спавн и очистка призраков павших рейдеров (`SpawnSessionDeathGhosts`, `ClearSessionGhosts`).
+  - `Base/BaseBlueprints.luau` -> Сохранение/загрузка планировок базы (`builtin_2x2` + 2).
+  - `Base/BaseGhosts.luau` -> Призраки павших рейдеров (`SpawnSessionDeathGhosts`, `ClearSessionGhosts`).
+  - `Base/BaseState` (общие таблицы), `BasePieces` (рантайм построек), `BuildRemotes`, `RepairRemote`, `ToolCupboardRemote`; API — через `Bind`.
 - `GetBaseOrigin` / `SerializePlayerBase` / `LoadSerializedBase` / `ComputeHourlyUpkeep` / `ComputeBaseTier` / `GetPlayerBaseTier` / `BuildToolCupboardState` / `ProcessUpkeepAndDecay` -> Управление базой и TC.
 - `IsBaseMode` / `CanBuild` / `DamagePiece` / `GetLivePieceModelsInRadius` / `GetPlayerPieces` / `GetStorageContainerId` / `DepositItemsToPlayerBase` / `DepositScrapToToolCupboard` -> Постройки и урон.
 - `BindRaidHooks` / `Init()` -> Стройка, апгрейд, ремонт (`BuildRepairRequest`), снос, `ToolCupboardAction` (включая `Self-Raid` и планировки) и цикл Upkeep/Decay.
@@ -161,8 +165,8 @@
   - `Raid/RaidIntel.luau` -> `ComputeBaseIntel`, `BuildPresetBaseForTarget`, `GetIntelPool`, `RefreshIntelPool`.
   - `Raid/RaidExplosives.luau` -> `CreateExplosiveVisual`, `HasExplosionLineOfSight` (5-лучевая окклюзия), `TriggerExplosion`, `DetonateExplosive`, `TriggerEmpPulse`, `TriggerSmokeCloud`.
   - `Raid/RaidOutpost.luau` -> `SpawnRaidOutpost`, `ExtractionStash`, `RaidSupplyCrate`, `CollectStashBatch`, `SpawnDroppedLootBag`.
-  - `Raid/RaidState.luau` -> типы `RaidSession`/записей, константы, общие таблицы состояния (`ActiveSessions`, `TeleportInProgress`, `PendingTeleports`, ...) и хелперы (`SyncSessionHud`, `SendBuildFeedback`, `TeleportCharacterToPosition`, `ApplySpawnProtection`). Ни от кого из `Raid/*` новых не зависит.
-  - `Raid/RaidDefender.luau` -> отчёты обороны (`DeliverDefenseReports`, `RecordDefenseReport`), тревога (`TriggerActiveRaidAlarm`, `DispatchAlarmToOnlinePlayer`, `OnRaidAlarmResponse`), защитник (`AttachDefenderToSession`, `GrantDefenderCombatKit`, `ReturnDefenderAfterRaid`).
+  - `Raid/RaidState.luau` -> типы `RaidSession`/записей, константы, общие таблицы (`ActiveSessions`, ...) и хелперы (`SyncSessionHud`, `TeleportCharacterToPosition`, ...).
+  - `Raid/RaidDefender.luau` -> отчёты обороны, тревога (`TriggerActiveRaidAlarm`, `OnRaidAlarmResponse`), защитник (`AttachDefenderToSession`, `ReturnDefenderAfterRaid`).
   - `Raid/RaidStash.luau` -> TC-hack (`StartTcHack`, `MarkTcCaptured`, `CancelTcHack`, `NotifyRaiderDamaged`) и экстракция тайника (`TryExtractFromRaid`, `StartStashExtraction`, `CompleteStashExtraction`); `Bind({ FinishRaidSession })`.
   - `Raid/RaidPieces.luau` -> постройки цели (`SpawnRaidTargetBase`, `CreateRaidPieceModel`, `DestroyRaidPiece`, `DamageRaidPiece`, `UpdatePieceDamageBillboard`) и `GetExplosionDeps`.
   - `Raid/RaidLifecycle.luau` -> сессия: `CreateRaidSessionRecord`, `StartRaidSession`, `FinishRaidSession`, `FailRaidSession`, `CleanupSession`, возвраты Studio/Self-Raid, жизни рейдера, таймер.
