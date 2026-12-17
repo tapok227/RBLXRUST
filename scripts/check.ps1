@@ -1,5 +1,5 @@
 # One-command static check shared by Antigravity and Claude Code:
-#   stylua (format src/), selene (lint), rojo build (project tree sanity).
+#   stylua (format src/), selene (lint), luau-lsp types (new errors vs baseline), rojo build.
 # Usage: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1 [-CheckOnly]
 #   -CheckOnly : stylua --check instead of rewriting files.
 # Exit code 0 = all green. (ASCII only: Windows PowerShell 5.1 reads BOM-less files as ANSI.)
@@ -33,7 +33,12 @@ if ($code -eq 0 -and $diag.Count -eq 0) {
     if ($diag.Count -eq 0) { $out | Select-Object -Last 10 | ForEach-Object { Write-Host "  $_" } }
 }
 
-# 3. Rojo build into a temp file
+# 3. Luau types (luau-lsp, fails only on errors not in types/baseline.json)
+$out = & python scripts/type_check.py 2>&1
+if ($LASTEXITCODE -ne 0) { $failed += "types" }
+$out | Select-Object -First 32 | ForEach-Object { Write-Host "$_" }
+
+# 4. Rojo build into a temp file
 $tmp = Join-Path $env:TEMP "MyRobloxGame_check.rbxl"
 $out = & rojo build default.project.json -o $tmp 2>&1
 if ($LASTEXITCODE -eq 0) {

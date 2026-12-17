@@ -11,7 +11,7 @@ description: Общие правила проекта для всех агент
   - Перед переходом к другому агенту изменения должны быть закоммичены. Не начинай работу поверх чужих незакоммиченных правок (`git status`), не уточнив у пользователя.
 
 # Окружение (Windows, PowerShell 5.1, Rokit)
-- Инструменты (`rojo`, `selene`, `stylua`) ставятся через Rokit (`rokit.toml`) и лежат в `%USERPROFILE%\.rokit\bin`.
+- Инструменты (`rojo`, `selene`, `stylua`, `luau-lsp`) ставятся через Rokit (`rokit.toml`) и лежат в `%USERPROFILE%\.rokit\bin`.
 - **PowerShell 5.1:** не используй `&&` / `||` — только `;` и `if ($LASTEXITCODE -eq 0) { ... }`.
 - **Поиск и ФС:** запрещён рекурсивный обход корня; ищи только в `src/` (без `src/server/Vendor/`), `scripts/`, `docs/`. Не читай `*.rbxl`, `*.rbxlx`, `sourcemap.json`.
 
@@ -20,7 +20,7 @@ description: Общие правила проекта для всех агент
   ```powershell
   powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1
   ```
-  Делает `stylua src/` (форматирование), `selene src/` (ожидание: `0 errors, 0 warnings`), `rojo build` во временный `.rbxl` (проверка дерева проекта). Флаг `-CheckOnly` — только проверка форматирования без записи.
+  Делает `stylua src/` (форматирование), `selene src/` (ожидание: `0 errors, 0 warnings`), `luau-lsp analyze` — проверка типов (`[TYPES]`; падает только на **новых** ошибках относительно `types/baseline.json`, старые ~240 записаны), `rojo build` во временный `.rbxl`. Исправил старые ошибки типов — `python scripts/type_check.py --update-baseline` (базу только уменьшай: новые ошибки не вносить в неё, а исправлять). Флаг `-CheckOnly` — только проверка форматирования без записи.
 - **Studio/playtest** (после правок сетевых событий, физики, строительства, рейда, UI) — скил `studio-playtest` через MCP `Roblox_Studio`.
 
 # Контекст и чтение файлов
