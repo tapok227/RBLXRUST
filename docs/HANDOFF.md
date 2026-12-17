@@ -5,9 +5,10 @@
 
 - **Агент:** Claude Code
 - **Дата:** 2026-12-17
-- **Ветка / последний коммит:** `main` / «refactor(raid): split RaidService into Raid/ submodules (phase 1)»
+- **Ветка / последний коммит:** `main` / «fix(raid): use session start+duration for C4 placement deadline»
 
 ## Сделано
+- Исправлен баг установки C4: `RaidPlacement.onPlaceExplosiveRequest` сравнивал время с несуществующим `session.EndsAt` (nil -> ошибка); теперь `StartTime + Duration`. В тип `ActiveExplosiveRecord` добавлено `DetonateAt`.
 - `docs/REFACTOR_PLAN.md`, фаза 1: `RaidService.luau` 3381 -> 527 строк. Вынесено в `Services/Raid/`: `RaidState` (типы, константы, общие таблицы, хелперы), `RaidDefender`, `RaidStash`, `RaidPieces`, `RaidLifecycle`, `RaidRemotes`, `RaidPlacement` (все < 600).
 - Отклонения от плана: сессия — `RaidLifecycle.luau` (имя `RaidSession` занято типом); обработчики разбиты на `RaidRemotes` (терминал/телепорт) и `RaidPlacement` (стройка кибитки/C4), иначе > 600 строк; добавлен `RaidState`.
 - Тела функций перенесены дословно (сверка строк с исходником). Изменены только связки: forward-декларации -> `local function`, обратные вызовы через `RaidStash.Bind` / `RaidRemotes.Bind`. Публичный API `RaidService` не изменился.
@@ -17,7 +18,7 @@
 - —
 
 ## Следующий шаг
-- Починить `session.EndsAt` (см. ниже), затем фаза 2 (`DataService`) — в новой сессии.
+- Фаза 2 (`DataService`) — в новой сессии.
 
 ## Статус проверки
 - `scripts/check.ps1`: stylua OK, selene 0/0, rojo build OK.
@@ -25,7 +26,6 @@
 - Rojo обновлён до 7.8.0 (`rokit.toml`); плагин Rojo в Studio тоже должен быть 7.8.
 
 ## Подводные камни
-- Баг, который был и до рефакторинга: `RaidPlacement.onPlaceExplosiveRequest` сравнивает `os.clock() >= session.EndsAt`, но поле `EndsAt` нигде не задаётся (и его нет в типе) -> ошибка при установке C4 в рейде. Чинить отдельным коммитом.
 - Порядок `require` в `Raid/`: State -> Defender -> Stash -> Pieces -> Lifecycle -> Remotes/Placement -> RaidService. Не добавляй обратных `require`, используй `Bind(deps)`.
 - `execute_luau` в Play грузит СВОИ копии модулей (отдельный кэш `require`): состояние реального сервера (профили, сессии) оттуда не видно.
 - Инструменты Rokit — в `%USERPROFILE%\.rokit\bin` (скрипт `check.ps1` добавляет его в PATH сам).

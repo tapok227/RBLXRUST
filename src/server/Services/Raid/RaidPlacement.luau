@@ -227,7 +227,7 @@ local function onPlaceExplosiveRequest(player: Player, requestAny: any, legacyHi
 		return
 	end
 	local session = activeSessions[player]
-	if session == nil or session.Extracting or os.clock() >= session.EndsAt then
+	if session == nil or session.Extracting or os.clock() >= session.StartTime + session.Duration then
 		return
 	end
 	if
@@ -284,7 +284,7 @@ local function onPlaceExplosiveRequest(player: Player, requestAny: any, legacyHi
 		if
 			activeSessions[player] ~= session
 			or session.Extracting
-			or os.clock() >= session.EndsAt
+			or os.clock() >= session.StartTime + session.Duration
 			or DataService.IsTransferLocked(player)
 			or DataService.GetData(player) == nil
 			or session.Pieces[targetUid] ~= targetRecord

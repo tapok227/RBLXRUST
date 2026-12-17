@@ -38,6 +38,7 @@ export type ActiveExplosiveRecord = {
 	Part: Part,
 	Label: TextLabel?,
 	CancelFlag: boolean,
+	DetonateAt: number,
 }
 
 export type RaidSession = {
