@@ -4,24 +4,23 @@
 > Читают оба агента: Antigravity (правило `00_core_workflow.md`) и Claude Code (подключён в `CLAUDE.md`).
 
 - **Агент:** Claude Code
-- **Дата:** 2026-12-17
-- **Ветка / коммит сессии (сообщение коммита, который включает этот HANDOFF):** `main` / «refactor(data): split DataService into Data/ submodules (phase 2)»
+- **Дата:** 2026-12-18
+- **Ветка / коммит сессии (сообщение коммита, который включает этот HANDOFF):** `main` / «docs(handoff): agent tooling session summary»
 
 ## Сделано
-- `docs/REFACTOR_PLAN.md`, фаза 2: `DataService.luau` 2153 -> 381 строка. Вынесено в `Services/Data/`: `DataState` (константы, шаблон, `PlayerStore`, общие таблицы, `runBeforeUnload`, `deepCloneValue`), `Serialization`, `BaseSerialization`, `Migrations` (таблица модуля — `DataMigrations`), `RaidRegistry`, `ProfileSession` (все < 600).
-- Отклонения от плана: сериализация разбита на две части (иначе > 600); добавлены `DataState`, `RaidRegistry`, `ProfileSession` — без них `DataService` оставался ~1100 строк.
-- Перенос сделан скриптом по диапазонам строк: каждая строка исходника присутствует в новых файлах (сверка мультимножеством). Изменены только связки: `function DataService.X` -> `function <Module>.X`, вызовы чужих функций -> `<Module>.X`, алиасы `local x = Module.x`, экспорты в конце модулей. `DataService` реэкспортирует перенесённый публичный API (`DataService.X = Module.X`) и тип `LoadProfileOptions`; внешний API не изменился.
-- `docs/ARCHITECTURE.md` (раздел DataService) и `docs/CODEBASE_INDEX.md` обновлены.
+- Экономия токенов: `scripts/luau_deps.py` (карта модуля вместо чтения целиком), `scripts/verify_split.py` (сверка переноса), строгая маршрутизация субагентов в `CLAUDE.md` (playtest — только `rbx-verifier`, широкий поиск — `rbx-explorer`).
+- Библиотека сценариев `scripts/playtest/` (`require_all`, `data_api`, `raid_smoke`, заготовка), `scripts/rojo_serve.ps1`.
+- Проверка типов: `luau-lsp` 1.71.0 (Rokit), `types/globalTypes.d.luau`, `scripts/type_check.py` с базой `types/baseline.json` (241 известная ошибка); шаг `[TYPES]` в `check.ps1` падает только на новых.
 
 ## В работе
 - —
 
 ## Следующий шаг
-- Фаза 3 (серверные монолиты: `NPCService`, `BuildingValidator`, `BaseService`, `DefenseService`, `LootService`, `VendorService`) — в новой сессии.
+- Фаза 3 `docs/REFACTOR_PLAN.md` (серверные монолиты) — в новой сессии; фаза 6 — снижение базы ошибок типов.
 
 ## Статус проверки
-- `scripts/check.ps1`: stylua OK, selene 0/0, rojo build OK.
-- Playtest: Rojo синхронизировал `Services.Data`; сервер и клиент стартуют, в Output нет ошибок require/nil и нет "failed to load". В Edit `require(DataService)` отдаёт все функции API, `MigrateProfileData({})` -> `SchemaVersion=9`. Явного лога о загрузке профиля нет, поэтому она отдельно не подтверждена. Есть warn про ассет `rbxassetid://203785492`, он к рефакторингу не относится.
+- `scripts/check.ps1`: stylua OK, selene 0/0, types OK (0 новых, 241 в базе), rojo build OK. Повторно внесённый баг `session.EndsAt` ловится как новая ошибка.
+- Studio (Edit): `require_all` -> `modules=59 failed=0`; `data_api` -> все API `function`, `mig=true:9`.
 
 ## Подводные камни
 - Порядок `require` в `Data/`: State -> Serialization -> BaseSerialization -> Migrations -> RaidRegistry -> ProfileSession -> DataService. Подмодули не требуют `DataService` (нет циклов).
