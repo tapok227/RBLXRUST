@@ -5,11 +5,12 @@
 
 - **Агент:** Claude Code
 - **Дата:** 2026-12-18 (вечер)
-- **Ветка / коммит сессии (сообщение коммита, который включает этот HANDOFF):** `main` / «chore(agents): trim always-loaded rules, compact type_check modes, phase-plan skill»
+- **Ветка / коммит сессии (сообщение коммита, который включает этот HANDOFF):** `main` / «chore(agents): scope Studio MCP to rbx-verifier only»
 
 ## Сделано
 - Разбор расхода токенов (фазы 6/6б): ~70% — постоянный стартовый контекст ~80 тыс./ход (промпт приложения + коннекторы), остальное — большие выводы `luau-lsp`/`type_check --all`.
 - `scripts/type_check.py`: `--summary`, `--all --file <часть пути> [--max N]` (по умолчанию 60 строк), `--analyze <файл>` (черновики вне `src/`). `luau-lsp` напрямую не вызывать (правило в `00_core_workflow.md`).
+- `Roblox_Studio` MCP перенесён из `.mcp.json` в `rbx-verifier.md` (`mcpServers`): в основной сессии его больше нет. Проверить в новой сессии, что верификатор видит Studio.
 - Новый скил `.agent/skills/phase-plan` — таблица модель/усилие и запуск фаз вынесены из всегда загружаемых правил; CLAUDE.md: HANDOFF не перечитывать.
 - Фаза 6б (прошлая сессия): `Frozen.of`, `types/baseline.json` 138 -> 64.
 

@@ -2,6 +2,12 @@
 name: rbx-verifier
 description: Проверка проекта MyRobloxGame — stylua, selene, rojo build (scripts/check.ps1) и, по запросу, playtest в Roblox Studio через MCP Roblox_Studio с чтением Output. Используй ПОСЛЕ правок кода вместо запуска проверок в основном контексте; возвращает короткий вердикт, а не логи. Код не правит (кроме автоформатирования stylua).
 tools: PowerShell, Bash, Read, Grep, Glob, mcp__Roblox_Studio__list_roblox_studios, mcp__Roblox_Studio__get_studio_state, mcp__Roblox_Studio__start_stop_play, mcp__Roblox_Studio__get_console_output, mcp__Roblox_Studio__execute_luau, mcp__Roblox_Studio__screen_capture
+mcpServers:
+  # Studio MCP only for this agent: the main session never loads its tools (saves context every turn)
+  - Roblox_Studio:
+      type: stdio
+      command: "C:\\Users\\erzha\\AppData\\Local\\Roblox\\mcp.bat"
+      args: []
 model: sonnet
 effort: low
 ---

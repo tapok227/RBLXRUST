@@ -1,9 +1,0 @@
-{
-  "mcpServers": {
-    "Roblox_Studio": {
-      "type": "stdio",
-      "command": "C:\\Users\\erzha\\AppData\\Local\\Roblox\\mcp.bat",
-      "args": []
-    }
-  }
-}

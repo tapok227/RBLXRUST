@@ -12,7 +12,7 @@
 - **Поиск:** встроенный Grep с `glob: "*.luau"` и `path: "src"` (или конкретный файл); не ищи в `src/server/Vendor/`. Для сигнатур — шаблон `^(local )?function `.
 - **Чтение:** Read с `offset`/`limit` (окно `<= 150` строк) по диапазону из `docs/CODEBASE_INDEX.md`; файлы `< 200` строк можно целиком.
 - **Скилы** `.agent/skills/*` доступны через ссылку `.claude/skills` (если её нет — `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/setup_agent_links.ps1`). Workflow этапа — команда `/stage`.
-- **Roblox Studio MCP:** сервер `Roblox_Studio` подключён в `.mcp.json` (инструменты `mcp__Roblox_Studio__*`); протокол — скил `studio-playtest`.
+- **Roblox Studio MCP:** сервер `Roblox_Studio` объявлен только в `.claude/agents/rbx-verifier.md` (`mcpServers`), в основной сессии его нет — playtest только через `rbx-verifier`; протокол — скил `studio-playtest`. Вернуть в основную сессию: `.mcp.json` из истории git.
 - **Оболочка:** PowerShell-инструмент — это Windows PowerShell 5.1 (правила выше в силе). Долгие команды — `run_in_background`, без опроса.
 - **Язык:** пользователю отвечай по-русски (включая промежуточные сообщения и итог); промпты субагентам — на любом языке.
 - **HANDOFF уже в контексте** (импорт выше): не читай `docs/HANDOFF.md` повторно, правило «прочитай в начале сессии» для Claude выполнено.
