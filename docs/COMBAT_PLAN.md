@@ -16,10 +16,11 @@
 - `shared/configs/Weapons.luau` 122; `client/Controllers/CombatController.luau` 498 (спред L154, отдача L192/L432); `MovementController.luau` 205 (только спринт); `Config.luau` L9–20 (скорости/стамина), L50–56 (`Places`).
 - Полигон и геометрия есть только в файле Studio (`Workspace.QA_TestArena`, `TestDummies`); кодом мир не строится, поэтому плейс `PlayerBase` (133157812100009) пустой.
 
-## Статус (2026-12-18)
+## Статус (2026-12-19)
 - Сделано и проверено в Studio: Фаза 0 (`2a77e43`), Фаза 1 (`8b3ef32` + `d8008d5`, `08402d8`), Фаза 2a — пули с падением, зоны, `semi_rifle`/`assault_rifle`/`pump_shotgun` (`44f76ad`).
 - Фаза 2b — сделано и проверено в Studio (10 сценариев PASS): магазин + патронник (`Slot.Mag`), `Reload`/`CheckMag`, быстрая/пустая перезарядка, дробовик по патрону, запрет стрельбы в спринте + `SprintToFireDelay`, присед на сервере, ранения от стрел.
-- Следующая — **Фаза 3** (Opus, high). Лаг-компенсация — отдельно, после playtest.
+- Фаза 3 — сделано и проверено в Studio: greybox-модели (`configs/WeaponModels`), 1-е лицо + viewmodel, ADS (FOV, шаг через `Stamina`), sway/bob, отдача камеры с возвратом, flinch, вспышка/звук (чужие — по дистанции), без крестика (`Controllers/Combat/{FirstPerson,Viewmodel,ShotFx,WeaponModelFactory}`, `configs/WeaponFeel`).
+- Следующая — **Фаза 4** (playtest и баланс). Лаг-компенсация — отдельно, после playtest.
 
 ## Фазы (по одной сессии; следующая стартует после коммита предыдущей)
 

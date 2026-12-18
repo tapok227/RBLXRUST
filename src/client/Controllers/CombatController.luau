@@ -31,6 +31,10 @@ local State = require(script.Parent.Combat.CombatState)
 local CombatHud = require(script.Parent.Combat.CombatHud)
 local WeaponState = require(script.Parent.Combat.WeaponState)
 local MagazineMath = require(ReplicatedStorage.Shared.MagazineMath)
+local WeaponFeel = require(ReplicatedStorage.Shared.configs.WeaponFeel)
+local FirstPerson = require(script.Parent.Combat.FirstPerson)
+local ShotFx = require(script.Parent.Combat.ShotFx)
+local FeelDevHook = require(script.Parent.Combat.FeelDevHook)
 
 type WeaponConfig = Types.WeaponConfig
 
@@ -41,10 +45,6 @@ local updateCrosshairSpreadOffset = CombatHud.updateCrosshairSpreadOffset
 
 local AIM_RAY_MIN_DISTANCE = 250
 
-local MAX_RECOIL_PITCH_RAD = math.rad(18)
-
-local MAX_RECOIL_YAW_RAD = math.rad(12)
-
 local lastLocalAttack = 0
 
 local bowDrawing = false
@@ -54,16 +54,6 @@ local bowDrawStart = 0
 local bowDrawSlot = 0
 
 local bowDrawWeaponId = ""
-
-local recoilPendingPitch = 0
-
-local recoilPendingYaw = 0
-
-local recoilRecoveryRate = 7.5
-
-local recoilShotIndex = 0
-
-local lastRecoilShotTime = 0
 
 local isInitialized = false
 
@@ -153,6 +143,15 @@ local function getAliveCharacter(): (Model?, BasePart?)
 	return character, hrp
 end
 
+-- ADS сужает клиентский разброс (FirstPerson даёт сглаженный ход прицеливания).
+local function adsSpreadScale(weaponId: string): number
+	local feel = WeaponFeel.Get(weaponId)
+	if feel == nil then
+		return 1
+	end
+	return 1 + (feel.AdsSpreadMultiplier - 1) * FirstPerson.GetAdsAlpha()
+end
+
 local function computeDynamicSpreadDeg(weapon: WeaponConfig, character: Model): number
 	local base = weapon.BaseSpreadDeg or 0
 	if base <= 0 and (weapon.MoveSpreadDeg or 0) <= 0 then
@@ -189,30 +188,6 @@ local function getFirearmAmmo(weapon: WeaponConfig): Types.AmmoConfig?
 		return nil
 	end
 	return Ammo[weapon.AmmoId]
-end
-
-local function applyRecoilKick(weapon: WeaponConfig)
-	local pitchDeg = weapon.RecoilPitchDeg
-	if pitchDeg == nil or pitchDeg <= 0 then
-		return
-	end
-
-	local now = os.clock()
-	if (now - lastRecoilShotTime) > 0.75 then
-		recoilShotIndex = 0
-	end
-	recoilShotIndex += 1
-	lastRecoilShotTime = now
-
-	local yawDeg = 0
-	local pattern = weapon.RecoilYawPattern
-	if pattern ~= nil and #pattern > 0 then
-		yawDeg = pattern[((recoilShotIndex - 1) % #pattern) + 1]
-	end
-
-	recoilRecoveryRate = weapon.RecoilRecoveryRate or 7.5
-	recoilPendingPitch = math.clamp(recoilPendingPitch + math.rad(pitchDeg), 0, MAX_RECOIL_PITCH_RAD)
-	recoilPendingYaw = math.clamp(recoilPendingYaw + math.rad(yawDeg), -MAX_RECOIL_YAW_RAD, MAX_RECOIL_YAW_RAD)
 end
 
 local function computeAimData(weapon: WeaponConfig): (Vector3?, Vector3?, Model?, boolean, Model?)
@@ -282,7 +257,7 @@ local function fireWeaponWithCharge(weaponId: string, weapon: WeaponConfig, char
 		return
 	end
 
-	local spreadDeg = computeDynamicSpreadDeg(weapon, character)
+	local spreadDeg = computeDynamicSpreadDeg(weapon, character) * adsSpreadScale(weaponId)
 	local finalDir = applySpreadToDirection(direction, spreadDeg)
 
 	lastLocalAttack = os.clock()
@@ -316,7 +291,7 @@ local function fireWeaponWithCharge(weaponId: string, weapon: WeaponConfig, char
 		TargetInstance = targetModel,
 	}
 	Net.GetEvent(Net.Events.AttackRequest):FireServer(shotRequest)
-	applyRecoilKick(weapon)
+	FirstPerson.OnLocalShot(weaponId, weapon)
 end
 
 local function handleAttackPress()
@@ -402,6 +377,12 @@ function CombatController.Init()
 
 	createCrosshairGui()
 	WeaponState.Init()
+	FirstPerson.Init({ GetEquipped = getEquippedWeapon, IsUiOpen = isAnyUiOpen })
+	FeelDevHook.Init({
+		Fire = handleAttackPress,
+		GetEquipped = getEquippedWeapon,
+		IsCrosshairVisible = CombatHud.isCrosshairVisible,
+	})
 
 	Net.GetEvent(Net.Events.AttackEffect).OnClientEvent:Connect(
 		function(
@@ -429,6 +410,13 @@ function CombatController.Init()
 				and (attacker == nil or getFirearmAmmo(cfg) == nil)
 			then
 				spawnTracer(startPos, endPos, isHeadshot == true)
+				if attacker == nil then
+					-- Выстрел NPC (hitscan): звук и вспышка как у ближайшего по патрону оружия игрока.
+					local feelId = if WeaponFeel.Get(weaponId) ~= nil
+						then weaponId
+						else WeaponFeel.AMMO_SOUND_SOURCE[cfg.AmmoId or ""] or "pipe_pistol"
+					ShotFx.RemoteShot(feelId, startPos, nil)
+				end
 			end
 		end
 	)
@@ -451,33 +439,17 @@ function CombatController.Init()
 		end
 	end)
 
-	RunService:BindToRenderStep("CombatRecoil", Enum.RenderPriority.Camera.Value + 1, function(dt: number)
-		if math.abs(recoilPendingPitch) > 1e-4 or math.abs(recoilPendingYaw) > 1e-4 then
-			local alpha = math.clamp(dt * recoilRecoveryRate, 0, 1)
-			recoilPendingPitch *= (1 - alpha)
-			recoilPendingYaw *= (1 - alpha)
-			if math.abs(recoilPendingPitch) <= 1e-4 then
-				recoilPendingPitch = 0
-			end
-			if math.abs(recoilPendingYaw) <= 1e-4 then
-				recoilPendingYaw = 0
-			end
-			local camera = Workspace.CurrentCamera
-			if camera ~= nil and (recoilPendingPitch ~= 0 or recoilPendingYaw ~= 0) then
-				camera.CFrame = camera.CFrame * CFrame.Angles(recoilPendingPitch, recoilPendingYaw, 0)
-			end
-		end
-	end)
-
 	RunService.RenderStepped:Connect(function()
 		local uiOpen = isAnyUiOpen()
 		if State.crosshairContainer then
 			State.crosshairContainer.Visible = not uiOpen
 		end
+		-- Решение №2: с оружием в 1-м лице крестика нет (хитмаркер и полоса натяжения лука остаются).
+		CombatHud.setCrosshairVisible(not FirstPerson.IsWeaponView())
 
 		local weaponId, weapon = getEquippedWeapon()
 		local char = getAliveCharacter()
-		local curSpread = if char ~= nil then computeDynamicSpreadDeg(weapon, char) else 0
+		local curSpread = if char ~= nil then computeDynamicSpreadDeg(weapon, char) * adsSpreadScale(weaponId) else 0
 		updateCrosshairSpreadOffset(curSpread)
 
 		if

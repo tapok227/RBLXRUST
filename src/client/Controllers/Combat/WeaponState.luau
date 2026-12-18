@@ -44,6 +44,10 @@ function WeaponState.IsCrouching(): boolean
 	return localPlayerAttr("IsCrouching") == true
 end
 
+function WeaponState.IsReloading(): boolean
+	return reloading
+end
+
 function WeaponState.CanFire(weapon: WeaponConfig): boolean
 	if not MagazineMath.IsMagazineWeapon(weapon) then
 		return true

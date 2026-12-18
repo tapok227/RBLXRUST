@@ -272,6 +272,7 @@ function SurvivalService.Init()
 	Net.GetEvent(Net.Events.UseConsumable).OnServerEvent:Connect(ConsumableUse.OnUseConsumable)
 	Net.GetEvent(Net.Events.SprintStateRequest).OnServerEvent:Connect(Stamina.OnSprintStateRequest)
 	Net.GetEvent(Net.Events.CrouchStateRequest).OnServerEvent:Connect(Stamina.OnCrouchStateRequest)
+	Net.GetEvent(Net.Events.AimStateRequest).OnServerEvent:Connect(Stamina.OnAimStateRequest)
 
 	Players.PlayerAdded:Connect(bindPlayer)
 	for _, player in Players:GetPlayers() do

@@ -10,6 +10,7 @@ return table.freeze({
 	SPRINT_WALK_SPEED = 24,
 	CROUCH_SPEED_MULTIPLIER = 0.5, -- присед: x BASE_WALK_SPEED (Survival/Stamina)
 	CROUCH_CAMERA_OFFSET_Y = -1.6, -- клиент: Humanoid.CameraOffset в приседе
+	ADS_SPEED_MULTIPLIER = 0.6, -- прицеливание (ПКМ): x скорость шага, вместе с приседом (Survival/Stamina)
 	MAX_STAMINA = 100,
 	STAMINA_DRAIN_PER_SEC = 18,
 	STAMINA_REGEN_BASE = 12,

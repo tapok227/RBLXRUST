@@ -46,6 +46,7 @@ local RATE_LIMIT_RULES: { [string]: RateLimitRule } = table.freeze({
 	-- Movement
 	[Net.Events.SprintStateRequest] = table.freeze({ Capacity = 10, RefillPerSec = 8, Category = "Movement" }),
 	[Net.Events.CrouchStateRequest] = table.freeze({ Capacity = 6, RefillPerSec = 4, Category = "Movement" }),
+	[Net.Events.AimStateRequest] = table.freeze({ Capacity = 8, RefillPerSec = 6, Category = "Movement" }),
 
 	-- Inventory
 	[Net.Events.InventoryMove] = table.freeze({ Capacity = 12, RefillPerSec = 8, Category = "Inventory" }),

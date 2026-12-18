@@ -21,6 +21,8 @@ type StaminaState = {
 	WoundSlowUntil: number,
 	-- Присед (Remote CrouchStateRequest): скорость x CROUCH_SPEED_MULTIPLIER, спринт снимает присед.
 	Crouching: boolean,
+	-- Прицеливание (Remote AimStateRequest): скорость x ADS_SPEED_MULTIPLIER; спринт снимает прицел.
+	Aiming: boolean,
 	-- os.clock() последнего кадра спринта: CombatService не принимает выстрел SprintToFireDelay после него.
 	LastSprintAt: number,
 	-- Только DevHook sprint(userId, true): спринт без ввода движения (для проверки в Studio).
@@ -56,6 +58,7 @@ local function getOrCreateStaminaState(player: Player): StaminaState
 		WoundSlowMultiplier = 1,
 		WoundSlowUntil = 0,
 		Crouching = false,
+		Aiming = false,
 		LastSprintAt = -math.huge,
 		DevForceSprint = false,
 	}
@@ -71,6 +74,7 @@ local function syncStaminaAttributes(player: Player, state: StaminaState, force:
 	setAttributeIfChanged(player, "IsSprinting", state.IsSprinting)
 	setAttributeIfChanged(player, "StaminaExhausted", state.Exhausted)
 	setAttributeIfChanged(player, "IsCrouching", state.Crouching)
+	setAttributeIfChanged(player, "IsAiming", state.Aiming)
 	setAttributeIfChanged(player, "MaxStamina", maxStamina)
 
 	local now = os.clock()
@@ -88,12 +92,15 @@ local function syncStaminaAttributes(player: Player, state: StaminaState, force:
 	end
 end
 
--- Единственный владелец WalkSpeed игрока: спринт / присед * min(SlowMultiplier ловушек, ранение в ноги).
+-- Единственный владелец WalkSpeed игрока: спринт / присед x прицел * min(SlowMultiplier ловушек, ранение в ноги).
 local function applyCharacterWalkSpeed(humanoid: Humanoid, state: StaminaState)
 	local baseSpeed = if state.IsSprinting
 		then Config.SPRINT_WALK_SPEED
 		elseif state.Crouching then Config.BASE_WALK_SPEED * Config.CROUCH_SPEED_MULTIPLIER
 		else Config.BASE_WALK_SPEED
+	if state.Aiming and not state.IsSprinting then
+		baseSpeed *= Config.ADS_SPEED_MULTIPLIER
+	end
 	local slowAttr = humanoid:GetAttribute("SlowMultiplier")
 	local slow = if typeof(slowAttr) == "number" and slowAttr > 0 and slowAttr < 1 then slowAttr else 1
 	if os.clock() < state.WoundSlowUntil then
@@ -142,7 +149,7 @@ local function stepStamina(dt: number)
 		local state = getOrCreateStaminaState(player)
 		local _, _, humanoid = getAliveCharacterParts(player)
 		if humanoid == nil or DataService.IsTeleporting(player) or SecurityService.IsTeleportLocked(player) then
-			if state.IsSprinting or state.WantsSprint or state.Crouching then
+			if state.IsSprinting or state.WantsSprint or state.Crouching or state.Aiming then
 				Stamina.ResetSprintState(player, false)
 			end
 			continue
@@ -162,8 +169,9 @@ local function stepStamina(dt: number)
 		if shouldSprint then
 			state.IsSprinting = true
 			state.LastSprintAt = os.clock()
-			if state.Crouching then
+			if state.Crouching or state.Aiming then
 				state.Crouching = false
+				state.Aiming = false
 				stateChanged = true
 			end
 			state.Stamina = math.max(0, state.Stamina - Config.STAMINA_DRAIN_PER_SEC * clampedDt)
@@ -230,6 +238,7 @@ function Stamina.ResetSprintState(player: Player, refillStamina: boolean)
 	state.IsSprinting = false
 	state.Exhausted = false
 	state.Crouching = false
+	state.Aiming = false
 	state.DevForceSprint = false
 	if refillStamina then
 		state.Stamina = getPlayerMaxStamina(player)
@@ -295,6 +304,42 @@ function Stamina.SetCrouching(player: Player, crouching: boolean)
 	syncStaminaAttributes(player, state, true)
 end
 
+local function onAimStateRequest(player: Player, wantsAimAny: any)
+	if not SecurityService.CheckRateLimit(player, Net.Events.AimStateRequest) then
+		return
+	end
+	if typeof(wantsAimAny) ~= "boolean" then
+		SecurityService.LogSuspicious(player, Net.Events.AimStateRequest, "invalid aim flag")
+		return
+	end
+	Stamina.SetAiming(player, wantsAimAny :: boolean)
+end
+
+-- Прицел только замедляет (выгоды от подделки нет); в спринте не включается, мёртвому/телепортируемому — сброс.
+function Stamina.SetAiming(player: Player, aiming: boolean)
+	if player.Parent ~= Players then
+		return
+	end
+	local state = getOrCreateStaminaState(player)
+	local _, _, humanoid = getAliveCharacterParts(player)
+	if humanoid == nil or DataService.IsTeleporting(player) or SecurityService.IsTeleportLocked(player) then
+		aiming = false
+	end
+	if (aiming and state.IsSprinting) or state.Aiming == aiming then
+		return
+	end
+	state.Aiming = aiming
+	if humanoid ~= nil then
+		applyCharacterWalkSpeed(humanoid, state)
+	end
+	syncStaminaAttributes(player, state, true)
+end
+
+function Stamina.IsAiming(player: Player): boolean
+	local state = staminaStates[player]
+	return state ~= nil and state.Aiming
+end
+
 function Stamina.IsCrouching(player: Player): boolean
 	local state = staminaStates[player]
 	return state ~= nil and state.Crouching
@@ -332,6 +377,7 @@ Stamina.GetOrCreateState = getOrCreateStaminaState
 Stamina.SyncAttributes = syncStaminaAttributes
 Stamina.OnSprintStateRequest = onSprintStateRequest
 Stamina.OnCrouchStateRequest = onCrouchStateRequest
+Stamina.OnAimStateRequest = onAimStateRequest
 Stamina.Step = stepStamina
 
 return Stamina

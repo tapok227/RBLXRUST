@@ -10,6 +10,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local State = require(script.Parent.Projectile.ProjectileState)
 local FallbackModels = require(script.Parent.Projectile.FallbackModels)
 local ProjectileVfx = require(script.Parent.Projectile.ProjectileVfx)
+local WeaponModelFactory = require(script.Parent.Combat.WeaponModelFactory)
 
 type PlayerVisualRecord = {
 	Model: Model?,
@@ -21,13 +22,10 @@ type PlayerVisualRecord = {
 local activeVisualsBySimId = State.activeVisualsBySimId
 local pendingLocalQueue = State.pendingLocalQueue
 local getVfxFolder = FallbackModels.getVfxFolder
-local cloneLauncherTemplate = FallbackModels.cloneLauncherTemplate
 local playSoundAtPosition = ProjectileVfx.playSoundAtPosition
 local spawnVisualBallistic = ProjectileVfx.spawnVisualBallistic
 local onProjectileSpawn = ProjectileVfx.onProjectileSpawn
 local onExplosionEffect = ProjectileVfx.onExplosionEffect
-
-local ROCKET_LAUNCHER_ITEM_ID = "rocket_launcher"
 
 local playerVisuals: { [Player]: PlayerVisualRecord } = {}
 
@@ -65,7 +63,9 @@ local function refreshEquippedVisual(player: Player)
 
 	clearEquippedVisual(player)
 
-	if player:GetAttribute("EquippedItemId") ~= ROCKET_LAUNCHER_ITEM_ID then
+	-- Оружие в руке у всех игроков (у своего в 1-м лице тело скрыто камерой — видна viewmodel).
+	local itemId = player:GetAttribute("EquippedItemId")
+	if typeof(itemId) ~= "string" or not WeaponModelFactory.HasModel(itemId) then
 		return
 	end
 
@@ -79,10 +79,9 @@ local function refreshEquippedVisual(player: Player)
 		return
 	end
 
-	local model = cloneLauncherTemplate()
-	local handle = model.PrimaryPart or model:FindFirstChild("Handle")
-	if handle == nil or not handle:IsA("BasePart") then
-		model:Destroy()
+	local model = WeaponModelFactory.Clone(itemId)
+	local handle = if model ~= nil then model.PrimaryPart else nil
+	if model == nil or handle == nil then
 		return
 	end
 

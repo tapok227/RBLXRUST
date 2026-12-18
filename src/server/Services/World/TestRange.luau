@@ -11,6 +11,7 @@ local Ballistics = require(ReplicatedStorage.Shared.Ballistics)
 local Config = require(ReplicatedStorage.Shared.Config)
 local RangeLayout = require(ReplicatedStorage.Shared.RangeLayout)
 local Weapons = require(ReplicatedStorage.Shared.configs.Weapons)
+local WeaponFeel = require(ReplicatedStorage.Shared.configs.WeaponFeel)
 local Items = require(ReplicatedStorage.Shared.configs.Items)
 local Dummies = require(ServerScriptService.Server.Services.Combat.Dummies)
 local InventoryService = require(ServerScriptService.Server.Services.InventoryService)
@@ -261,7 +262,14 @@ local function collectRangedLoadout()
 			end
 		end
 	end
-	table.sort(weaponIds)
+	-- Сначала оружие с видом от 1-го лица (configs/WeaponFeel): ровно 6 — весь хотбар; гранаты — в рюкзак.
+	table.sort(weaponIds, function(x: string, y: string): boolean
+		local fx, fy = WeaponFeel.Get(x) ~= nil, WeaponFeel.Get(y) ~= nil
+		if fx ~= fy then
+			return fx
+		end
+		return x < y
+	end)
 	for ammoId in ammoSet do
 		table.insert(ammoIds, ammoId)
 	end

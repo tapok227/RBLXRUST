@@ -17,10 +17,15 @@ local CombatService = require(Services.CombatService)
 local Magazines = require(Services.Combat.Magazines)
 local Stamina = require(Services.Survival.Stamina)
 local Types = require(ReplicatedStorage.Shared.Types)
+local Net = require(ReplicatedStorage.Shared.Net)
 
 type Result = { ok: boolean, result: any?, err: string? }
 
 local DevHooks = {}
+
+local FEEL_REPORT_TIMEOUT = 2
+-- Последний ответ клиента боя на DevFeel (Combat/FeelDevHook): снимок камеры/ADS/viewmodel.
+local feelReports: { [Player]: { [string]: any } } = {}
 
 local function fail(msg: string): Result
 	return { ok = false, err = msg }
@@ -145,6 +150,28 @@ local commands: { [string]: (player: Player, args: { any }) -> Result } = {
 		local state = SurvivalService.GetContainerState(containerId)
 		return { ok = state ~= nil, result = if state ~= nil then state.Slots else nil }
 	end,
+	-- feel(userId, cmd, arg): клиент боя — "report", "select" (itemId: выбрать слот хотбара), "aim" (bool),
+	-- "burst" (n выстрелов через обычный путь клиента). Ответ — снимок клиента + WalkSpeed сервера.
+	feel = function(player, args)
+		local cmd = args[2]
+		if typeof(cmd) ~= "string" then
+			return fail('feel(userId, "report"|"select"|"aim"|"burst", arg?)')
+		end
+		feelReports[player] = nil
+		Net.GetEvent(Net.Events.DevFeel):FireClient(player, cmd, args[3])
+		local deadline = os.clock() + FEEL_REPORT_TIMEOUT
+		while feelReports[player] == nil and os.clock() < deadline do
+			task.wait(0.05)
+		end
+		local report = feelReports[player]
+		if report == nil then
+			return fail("no client report (client not running FeelDevHook?)")
+		end
+		local humanoid = if player.Character ~= nil then player.Character:FindFirstChildOfClass("Humanoid") else nil
+		report.ServerWalkSpeed = if humanoid ~= nil then humanoid.WalkSpeed else nil
+		report.ServerAiming = Stamina.IsAiming(player)
+		return { ok = true, result = report }
+	end,
 	teleport = function(player, args)
 		local where = args[2]
 		if typeof(where) ~= "string" then
@@ -173,7 +200,17 @@ local function dispatch(command: any, args: any): Result
 end
 
 function DevHooks.Init()
-	if not (RunService:IsStudio() or Config.DevTools.Enabled == true) then
+	local devEnabled = RunService:IsStudio() or Config.DevTools.Enabled == true
+	-- Слушатель есть всегда (иначе вызовы копятся в очереди Remote); вне Studio/DevTools ответы игнорируются.
+	Net.GetEvent(Net.Events.DevFeel).OnServerEvent:Connect(function(player: Player, report: any)
+		if devEnabled and typeof(report) == "table" then
+			feelReports[player] = report
+		end
+	end)
+	Players.PlayerRemoving:Connect(function(player: Player)
+		feelReports[player] = nil
+	end)
+	if not devEnabled then
 		return
 	end
 	if ServerStorage:FindFirstChild("DevHook") ~= nil then

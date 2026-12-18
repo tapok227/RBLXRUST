@@ -57,6 +57,7 @@ local function createCrosshairGui()
 	}
 
 	table.clear(crosshairLines)
+	crosshairLines.Center = centerDot
 	for _, spec in lineSpecs do
 		local line = Instance.new("Frame")
 		line.Name = spec.Name
@@ -197,6 +198,23 @@ local function updateCrosshairSpreadOffset(spreadDeg: number)
 	end
 end
 
+local crosshairVisible = true
+
+-- Крестик (точка + 4 черты); хитмаркер и полоса лука в том же контейнере не трогаются.
+local function setCrosshairVisible(visible: boolean)
+	if visible == crosshairVisible then
+		return
+	end
+	crosshairVisible = visible
+	for _, frame in crosshairLines do
+		frame.Visible = visible
+	end
+end
+
+local function isCrosshairVisible(): boolean
+	return crosshairVisible
+end
+
 -- Короткая строка состояния оружия под прицелом (перезарядка / примерный уровень магазина). seconds = nil — до замены.
 local statusLabel: TextLabel? = nil
 local statusToken = 0
@@ -255,5 +273,7 @@ CombatHud.showWeaponStatus = showWeaponStatus
 CombatHud.flashHitmarker = flashHitmarker
 CombatHud.spawnTracer = spawnTracer
 CombatHud.updateCrosshairSpreadOffset = updateCrosshairSpreadOffset
+CombatHud.setCrosshairVisible = setCrosshairVisible
+CombatHud.isCrosshairVisible = isCrosshairVisible
 
 return CombatHud

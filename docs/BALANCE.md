@@ -67,6 +67,18 @@
 
 Стрелы (`hunting_bow`): те же зоны — ноги замедляют, грудь/живот — кровотечение с шансом `BleedChance = 35%`.
 
+### Ощущение оружия (фаза 3, `configs/WeaponFeel.luau`, только клиент)
+С оружием из `WeaponFeel` — принудительное 1-е лицо, без крестика. ADS (ПКМ): шаг `x0.6` (`Config.ADS_SPEED_MULTIPLIER`, сервер, вместе с приседом), чувствительность `x0.7`, клиентский разброс `x0.45`. Отдача камеры за выстрел = `RecoilPitchDeg`/`RecoilYawPattern` (`configs/Weapons`) `x RecoilScale 1.5` + шум; в очереди (выстрелы чаще `0.2` с) возврат `x0.25`, после — `RecoilRecoveryRate`; потолок `14°`/`6°`. Flinch: `0.2°` за 1 HP урона, до `5°`. Чужой выстрел: громкость `(1 - d/900)^1.6`, тон до `x0.7`, задержка `d / 1150` с.
+
+| Оружие | `AdsFov` (бедро 70) | `AdsTime`, с | Откат viewmodel, studs / ° | Звук (`ShotPitch`) |
+|---|---:|---:|---:|---:|
+| `pipe_pistol` | 62 | 0.16 | 0.18 / 7 | 2.3 |
+| `semi_rifle` | 50 | 0.26 | 0.26 / 4.5 | 1.7 |
+| `assault_rifle` | 52 | 0.24 | 0.16 / 2.5 | 2.0 |
+| `pump_shotgun` | 58 | 0.25 | 0.38 / 9 | 1.35 |
+| `hunting_bow` | 60 | 0.3 | 0.1 / 1.5 | — |
+| `rocket_launcher` | 58 | 0.35 | 0.45 / 6 | — (звук ракеты) |
+
 ## 2. Тестовые стенды в Studio (`Workspace.QA_TestArena`)
 > Боевой полигон (линии 10–300 studs, гонги, манекены, табло попаданий, стойка оружия) теперь строится кодом: `World/TestRange.luau` (`Workspace.TestRange`, Studio/`Config.DevTools`). Ниже — старые QA-стенды, они остаются в файле Studio.
 - `Workbench_Vendor_Stand`: `QA_WB_Tier1..3` (разнесены на 35 studs, кольца радиуса `16` studs) и `QA_VendorHubZone` (`NoBuild` + `VendorHubZone`, 3 NPC-торговца с `ProximityPrompt`).
