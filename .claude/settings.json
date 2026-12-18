@@ -1,4 +1,7 @@
 {
+  "enabledPlugins": {
+    "claude-platform@builtin": false
+  },
   "permissions": {
     "allow": [
       "PowerShell(powershell -NoProfile -ExecutionPolicy Bypass -File scripts/*)",
