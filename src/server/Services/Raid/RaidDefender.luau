@@ -103,7 +103,8 @@ local function recordDefenseReport(session: RaidSession, defended: boolean, summ
 	local mergedBonus: { [string]: number }? = nil
 	if defended then
 		local ratioReward = math.floor(session.RaiderSpentScrapValue * Config.Raid.DefenseRewardRatio + 0.5)
-		local tierScrap = if bonus ~= nil and bonus.scrap ~= nil then bonus.scrap else 0
+		local bonusScrap = if bonus ~= nil then bonus.scrap else nil
+		local tierScrap = if bonusScrap ~= nil then bonusScrap else 0
 		rewardScrap = math.max(tierScrap, ratioReward)
 
 		if bonus ~= nil then

@@ -1,6 +1,7 @@
 --!strict
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
+local Frozen = require(ReplicatedStorage.Shared.Frozen)
 local Types = require(ReplicatedStorage.Shared.Types)
 
 export type BuildPieceType = Types.BuildPieceType
@@ -22,52 +23,52 @@ local TRIANGLE_HEIGHT = GRID_SIZE * math.sqrt(3) / 2
 local TRIANGLE_INRADIUS = GRID_SIZE * math.sqrt(3) / 6
 local TRIANGLE_CIRCUMRADIUS = GRID_SIZE * math.sqrt(3) / 3
 
-local triangleFoundationCfg: BuildPieceConfig = table.freeze({
+local triangleFoundationCfg: BuildPieceConfig = Frozen.of({
 	Name = "Triangle Foundation",
 	Category = "Foundation",
 	Shape = "Triangle",
 	Cost = table.freeze({ wood = 30 }),
 	BaseHp = 200,
 	Upgradeable = true,
-})
+} :: BuildPieceConfig)
 
-local windowWallCfg: BuildPieceConfig = table.freeze({
+local windowWallCfg: BuildPieceConfig = Frozen.of({
 	Name = "Window Wall",
 	Category = "Wall",
 	Shape = "Edge",
 	Cost = table.freeze({ wood = 30 }),
 	BaseHp = 200,
 	Upgradeable = true,
-})
+} :: BuildPieceConfig)
 
-local triangleFloorCfg: BuildPieceConfig = table.freeze({
+local triangleFloorCfg: BuildPieceConfig = Frozen.of({
 	Name = "Triangle Floor",
 	Category = "Floor",
 	Shape = "Triangle",
 	Cost = table.freeze({ wood = 20 }),
 	BaseHp = 180,
 	Upgradeable = true,
-})
+} :: BuildPieceConfig)
 
-local squareStairsCfg: BuildPieceConfig = table.freeze({
+local squareStairsCfg: BuildPieceConfig = Frozen.of({
 	Name = "Square Stairs",
 	Category = "Stairs",
 	Shape = "Square",
 	Cost = table.freeze({ wood = 45 }),
 	BaseHp = 200,
 	Upgradeable = true,
-})
+} :: BuildPieceConfig)
 
-local triangleStairsCfg: BuildPieceConfig = table.freeze({
+local triangleStairsCfg: BuildPieceConfig = Frozen.of({
 	Name = "Triangle Stairs",
 	Category = "Stairs",
 	Shape = "Triangle",
 	Cost = table.freeze({ wood = 35 }),
 	BaseHp = 180,
 	Upgradeable = true,
-})
+} :: BuildPieceConfig)
 
-local Pieces: { [BuildPieceType]: BuildPieceConfig } = table.freeze({
+local Pieces: { [BuildPieceType]: BuildPieceConfig } = Frozen.of({
 	foundation = table.freeze({
 		Name = "Foundation",
 		Category = "Foundation",
@@ -275,9 +276,9 @@ local Pieces: { [BuildPieceType]: BuildPieceConfig } = table.freeze({
 		BaseHp = 200,
 		Upgradeable = true,
 	}),
-})
+} :: { [BuildPieceType]: BuildPieceConfig })
 
-local CanonicalPieceMap: { [string]: BuildPieceType } = table.freeze({
+local CanonicalPieceMap: { [string]: BuildPieceType } = Frozen.of({
 	foundation = "foundation",
 	triangle_foundation = "triangle_foundation",
 	TriangleFoundation = "triangle_foundation",
@@ -310,9 +311,9 @@ local CanonicalPieceMap: { [string]: BuildPieceType } = table.freeze({
 	half_wall = "half_wall",
 	quarter_wall = "quarter_wall",
 	sloped_roof = "sloped_roof",
-})
+} :: { [string]: BuildPieceType })
 
-local Tiers: { [BuildTier]: BuildTierConfig } = table.freeze({
+local Tiers: { [BuildTier]: BuildTierConfig } = Frozen.of({
 	wood = table.freeze({
 		Rank = 1,
 		Name = "Wood",
@@ -353,7 +354,7 @@ local Tiers: { [BuildTier]: BuildTierConfig } = table.freeze({
 		Color = Color3.fromRGB(64, 72, 82),
 		UpgradeCost = table.freeze({ high_quality_metal = 15, metal_ore = 40 }),
 	}),
-})
+} :: { [BuildTier]: BuildTierConfig })
 
 local ValidRotations: { [number]: boolean } = table.freeze({
 	[0] = true,
@@ -370,7 +371,7 @@ local ValidRotations: { [number]: boolean } = table.freeze({
 	[330] = true,
 })
 
-local PieceOrder: { BuildPieceType } = table.freeze({
+local PieceOrder: { BuildPieceType } = Frozen.of({
 	"foundation",
 	"triangle_foundation",
 	"wall",
@@ -397,14 +398,14 @@ local PieceOrder: { BuildPieceType } = table.freeze({
 	"half_wall",
 	"quarter_wall",
 	"sloped_roof",
-})
+} :: { BuildPieceType })
 
-local TierOrder: { BuildTier } = table.freeze({
+local TierOrder: { BuildTier } = Frozen.of({
 	"wood",
 	"stone",
 	"metal",
 	"armored",
-})
+} :: { BuildTier })
 
 local function getNextTier(tier: BuildTier): BuildTier?
 	local idx = table.find(TierOrder, tier)
@@ -424,7 +425,7 @@ local function computeExplosionDamage(
 	tier: BuildTier,
 	hasDoor: boolean?
 ): number
-	local canonical = normalizePieceType(pieceType) or pieceType
+	local canonical: BuildPieceType = normalizePieceType(pieceType) or pieceType
 	local pieceCfg = Pieces[canonical]
 	local tierCfg = Tiers[tier] or Tiers.wood
 	local tierMults = Config.Explosion.TierDamageMultiplier :: { [string]: number }

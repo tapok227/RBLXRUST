@@ -24,6 +24,9 @@
 - Основные типы: `PlayerData`, `InventorySlot`, `BuildPieceType`, `SavedBuildPiece`, `BaseSnapshot`, `ToolCupboardState`, `RaidHudState`, `TransferPayload`, `BallisticShotRequest`, `NetResult<T>`.
 - `Types.IsFiniteNumber`, `IsValidInteger`, `IsValidString`, `IsValidVector3`, `IsValidInventorySlot`, `IsValidModuleType`, `IsValidBuildingTier`, `IsValidShotRequest`, `IsValidExplosionRequest`, `IsValidTransferPayload`, `IsValidBuildPlaceArgs` -> Runtime-валидация сетевых аргументов.
 
+### `Frozen` (`src/shared/Frozen.luau`)
+- `Frozen.of<T>(t: T): T` -> `table.freeze` без потери типа; применять как `Frozen.of({ ... } :: ExpectedType)` для замороженных конфигов.
+
 ### `Signal` (`src/shared/Signal.luau`) & `Janitor` (`src/shared/Janitor.luau`)
 - `Signal.new<T...>(): Signal<T...>` -> Типизированный сигнал (`:Connect`, `:Once`, `:Fire`, `:Destroy`).
 - `Janitor.new(): Janitor` -> Менеджер очистки ресурсов (`:Add`, `:Cleanup`, `:Destroy`).

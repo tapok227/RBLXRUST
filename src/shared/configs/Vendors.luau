@@ -1,12 +1,13 @@
 --!strict
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Frozen = require(ReplicatedStorage.Shared.Frozen)
 local Types = require(ReplicatedStorage.Shared.Types)
 
 export type VendorId = Types.VendorId
 export type VendorOffer = Types.VendorOffer
 export type VendorConfig = Types.VendorConfig
 
-local ById: { [VendorId]: VendorConfig } = table.freeze({
+local ById: { [VendorId]: VendorConfig } = Frozen.of({
 	recycler = table.freeze({
 		Id = "recycler" :: VendorId,
 		Name = "Recycler",
@@ -258,7 +259,7 @@ local ById: { [VendorId]: VendorConfig } = table.freeze({
 			}),
 		}),
 	}),
-})
+} :: { [VendorId]: VendorConfig })
 
 local Order: { VendorId } = table.freeze({
 	"recycler" :: VendorId,

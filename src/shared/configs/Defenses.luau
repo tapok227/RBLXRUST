@@ -1,11 +1,12 @@
 --!strict
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Frozen = require(ReplicatedStorage.Shared.Frozen)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Types = require(ReplicatedStorage.Shared.Types)
 
 export type DefenseConfig = Types.DefenseConfig
 
-local Configs: { [string]: DefenseConfig } = table.freeze({
+local Configs: { [string]: DefenseConfig } = Frozen.of({
 	floor_spikes = table.freeze({
 		Id = "floor_spikes" :: Types.BuildPieceType,
 		Name = "Floor Spikes",
@@ -87,7 +88,7 @@ local Configs: { [string]: DefenseConfig } = table.freeze({
 		Damage = 0,
 		OpenDuration = 5.0,
 	}),
-})
+} :: { [string]: DefenseConfig })
 
 local Defenses = {}
 Defenses.Configs = Configs

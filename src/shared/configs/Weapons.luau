@@ -1,10 +1,11 @@
 --!strict
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Frozen = require(ReplicatedStorage.Shared.Frozen)
 local Types = require(ReplicatedStorage.Shared.Types)
 
 export type WeaponConfig = Types.WeaponConfig
 
-local FISTS: WeaponConfig = table.freeze({
+local FISTS: WeaponConfig = Frozen.of({
 	Category = "Melee" :: Types.WeaponCategory,
 	Damage = 8,
 	HeadshotMultiplier = 1.25,
@@ -12,10 +13,10 @@ local FISTS: WeaponConfig = table.freeze({
 	Cooldown = 0.7,
 	AmmoId = nil,
 	MeleeConeHalfAngleDeg = 40,
-})
+} :: WeaponConfig)
 
 local Weapons: { [string]: WeaponConfig } = {
-	spear = table.freeze({
+	spear = Frozen.of({
 		Category = "Melee" :: Types.WeaponCategory,
 		Damage = 25,
 		HeadshotMultiplier = 1.5,
@@ -23,8 +24,8 @@ local Weapons: { [string]: WeaponConfig } = {
 		Cooldown = 0.75,
 		AmmoId = nil,
 		MeleeConeHalfAngleDeg = 32,
-	}),
-	hatchet = table.freeze({
+	} :: WeaponConfig),
+	hatchet = Frozen.of({
 		Category = "Melee" :: Types.WeaponCategory,
 		Damage = 18,
 		HeadshotMultiplier = 1.5,
@@ -32,8 +33,8 @@ local Weapons: { [string]: WeaponConfig } = {
 		Cooldown = 0.6,
 		AmmoId = nil,
 		MeleeConeHalfAngleDeg = 42,
-	}),
-	metal_hatchet = table.freeze({
+	} :: WeaponConfig),
+	metal_hatchet = Frozen.of({
 		Category = "Melee" :: Types.WeaponCategory,
 		Damage = 22,
 		HeadshotMultiplier = 1.5,
@@ -41,8 +42,8 @@ local Weapons: { [string]: WeaponConfig } = {
 		Cooldown = 0.55,
 		AmmoId = nil,
 		MeleeConeHalfAngleDeg = 42,
-	}),
-	pickaxe = table.freeze({
+	} :: WeaponConfig),
+	pickaxe = Frozen.of({
 		Category = "Melee" :: Types.WeaponCategory,
 		Damage = 16,
 		HeadshotMultiplier = 1.5,
@@ -50,8 +51,8 @@ local Weapons: { [string]: WeaponConfig } = {
 		Cooldown = 0.7,
 		AmmoId = nil,
 		MeleeConeHalfAngleDeg = 42,
-	}),
-	hunting_bow = table.freeze({
+	} :: WeaponConfig),
+	hunting_bow = Frozen.of({
 		Category = "Ranged" :: Types.WeaponCategory,
 		Damage = 55,
 		MinDamage = 18,
@@ -64,8 +65,8 @@ local Weapons: { [string]: WeaponConfig } = {
 		DrawFullTime = 1.0,
 		FalloffStartRatio = 0.6,
 		MinFalloffMultiplier = 0.65,
-	}),
-	pipe_pistol = table.freeze({
+	} :: WeaponConfig),
+	pipe_pistol = Frozen.of({
 		Category = "Ranged" :: Types.WeaponCategory,
 		Damage = 32,
 		HeadshotMultiplier = 1.8,
@@ -81,8 +82,8 @@ local Weapons: { [string]: WeaponConfig } = {
 		CrouchSpreadMultiplier = 0.55,
 		FalloffStartRatio = 0.4,
 		MinFalloffMultiplier = 0.5,
-	}),
-	rocket_launcher = table.freeze({
+	} :: WeaponConfig),
+	rocket_launcher = Frozen.of({
 		Category = "Ranged" :: Types.WeaponCategory,
 		Damage = 110,
 		HeadshotMultiplier = 1.0,
@@ -97,8 +98,8 @@ local Weapons: { [string]: WeaponConfig } = {
 		MoveSpreadDeg = 1.0,
 		AirSpreadDeg = 2.2,
 		CrouchSpreadMultiplier = 0.6,
-	}),
-	emp_grenade = table.freeze({
+	} :: WeaponConfig),
+	emp_grenade = Frozen.of({
 		Category = "Ranged" :: Types.WeaponCategory,
 		Damage = 0,
 		HeadshotMultiplier = 1.0,
@@ -106,8 +107,8 @@ local Weapons: { [string]: WeaponConfig } = {
 		Cooldown = 1.2,
 		AmmoId = "emp_grenade",
 		ProjectileId = "emp_grenade",
-	}),
-	smoke_grenade = table.freeze({
+	} :: WeaponConfig),
+	smoke_grenade = Frozen.of({
 		Category = "Ranged" :: Types.WeaponCategory,
 		Damage = 0,
 		HeadshotMultiplier = 1.0,
@@ -115,7 +116,7 @@ local Weapons: { [string]: WeaponConfig } = {
 		Cooldown = 1.2,
 		AmmoId = "smoke_grenade",
 		ProjectileId = "smoke_grenade",
-	}),
+	} :: WeaponConfig),
 	FISTS = FISTS,
 }
 

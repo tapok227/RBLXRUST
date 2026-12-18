@@ -2,6 +2,7 @@
 -- Подмодуль BuildingGeometry (публичный API — через Shared.BuildingGeometry).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Frozen = require(ReplicatedStorage.Shared.Frozen)
 local Types = require(ReplicatedStorage.Shared.Types)
 local BuildingConfig = require(ReplicatedStorage.Shared.configs.BuildingConfig)
 local Common = require(script.Parent.Common)
@@ -21,7 +22,7 @@ local Sockets = {}
 
 local function makeSquareSockets(topY: number, centerY: number): { BuildSocketDef }
 	local h = GRID_SIZE * 0.5
-	return table.freeze({
+	return Frozen.of({
 		table.freeze({ Id = "Edge_1", Kind = "Edge", LocalCFrame = CFrame.new(0, 0, -h) }),
 		table.freeze({
 			Id = "Edge_2",
@@ -40,12 +41,12 @@ local function makeSquareSockets(topY: number, centerY: number): { BuildSocketDe
 		}),
 		table.freeze({ Id = "Top", Kind = "Top", LocalCFrame = CFrame.new(0, topY, 0) }),
 		table.freeze({ Id = "Center", Kind = "Center", LocalCFrame = CFrame.new(0, centerY, 0) }),
-	})
+	} :: { BuildSocketDef })
 end
 
 local function makeTriangleSockets(topY: number, centerY: number): { BuildSocketDef }
 	local r = TRIANGLE_INRADIUS
-	return table.freeze({
+	return Frozen.of({
 		table.freeze({
 			Id = "Edge_1",
 			Kind = "Edge",
@@ -63,20 +64,20 @@ local function makeTriangleSockets(topY: number, centerY: number): { BuildSocket
 		}),
 		table.freeze({ Id = "Top", Kind = "Top", LocalCFrame = CFrame.new(0, topY, 0) }),
 		table.freeze({ Id = "Center", Kind = "Center", LocalCFrame = CFrame.new(0, centerY, 0) }),
-	})
+	} :: { BuildSocketDef })
 end
 
 local SQUARE_FOUNDATION_SOCKETS = makeSquareSockets(FOUNDATION_THICKNESS + WALL_BODY_HEIGHT, FOUNDATION_THICKNESS)
 local SQUARE_FLOOR_SOCKETS = makeSquareSockets(WALL_HEIGHT, FLOOR_THICKNESS)
 local TRIANGLE_FOUNDATION_SOCKETS = makeTriangleSockets(FOUNDATION_THICKNESS + WALL_BODY_HEIGHT, FOUNDATION_THICKNESS)
 local TRIANGLE_FLOOR_SOCKETS = makeTriangleSockets(WALL_HEIGHT, FLOOR_THICKNESS)
-local WALL_SOCKETS: { BuildSocketDef } = table.freeze({
+local WALL_SOCKETS: { BuildSocketDef } = Frozen.of({
 	table.freeze({ Id = "WallTop", Kind = "WallTop", LocalCFrame = CFrame.new(0, WALL_BODY_HEIGHT, 0) }),
-})
-local HALF_WALL_SOCKETS: { BuildSocketDef } = table.freeze({
+} :: { BuildSocketDef })
+local HALF_WALL_SOCKETS: { BuildSocketDef } = Frozen.of({
 	table.freeze({ Id = "WallTop", Kind = "WallTop", LocalCFrame = CFrame.new(0, HALF_WALL_BODY_HEIGHT, 0) }),
-})
-local SLOPED_ROOF_SOCKETS: { BuildSocketDef } = table.freeze({
+} :: { BuildSocketDef })
+local SLOPED_ROOF_SOCKETS: { BuildSocketDef } = Frozen.of({
 	table.freeze({ Id = "Edge_1", Kind = "Edge", LocalCFrame = CFrame.new(0, 0, -GRID_SIZE * 0.5) }),
 	table.freeze({
 		Id = "Edge_2",
@@ -93,8 +94,8 @@ local SLOPED_ROOF_SOCKETS: { BuildSocketDef } = table.freeze({
 		Kind = "Edge",
 		LocalCFrame = CFrame.new(-GRID_SIZE * 0.5, 0, 0) * CFrame.Angles(0, math.rad(90), 0),
 	}),
-})
-local EMPTY_SOCKETS: { BuildSocketDef } = table.freeze({})
+} :: { BuildSocketDef })
+local EMPTY_SOCKETS: { BuildSocketDef } = Frozen.of({} :: { BuildSocketDef })
 
 function Sockets.GetPieceSockets(pieceType: BuildPieceType): { BuildSocketDef }
 	local canonical = Common.CanonicalPieceType(pieceType)

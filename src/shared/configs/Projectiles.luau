@@ -1,11 +1,12 @@
 --!strict
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Frozen = require(ReplicatedStorage.Shared.Frozen)
 local Types = require(ReplicatedStorage.Shared.Types)
 
 export type ProjectileConfig = Types.ProjectileConfig
 
 local Projectiles: { [string]: ProjectileConfig } = {
-	rocket = table.freeze({
+	rocket = Frozen.of({
 		Id = "rocket",
 		ImpactKind = "Explosive",
 		Speed = 110,
@@ -15,8 +16,8 @@ local Projectiles: { [string]: ProjectileConfig } = {
 		StructureDamage = 250,
 		PlayerDamage = 110,
 		MinFalloffMultiplier = 0.25,
-	}),
-	arrow = table.freeze({
+	} :: ProjectileConfig),
+	arrow = Frozen.of({
 		Id = "arrow",
 		ImpactKind = "Direct",
 		Speed = 145,
@@ -31,8 +32,8 @@ local Projectiles: { [string]: ProjectileConfig } = {
 		MinDamage = 18,
 		HeadshotMultiplier = 2.0,
 		MinFalloffMultiplier = 1.0,
-	}),
-	emp_grenade = table.freeze({
+	} :: ProjectileConfig),
+	emp_grenade = Frozen.of({
 		Id = "emp_grenade",
 		ImpactKind = "Emp" :: "Emp",
 		Speed = 68,
@@ -43,8 +44,8 @@ local Projectiles: { [string]: ProjectileConfig } = {
 		PlayerDamage = 0,
 		MinFalloffMultiplier = 1.0,
 		EffectDuration = 10,
-	}),
-	smoke_grenade = table.freeze({
+	} :: ProjectileConfig),
+	smoke_grenade = Frozen.of({
 		Id = "smoke_grenade",
 		ImpactKind = "Smoke" :: "Smoke",
 		Speed = 68,
@@ -55,7 +56,7 @@ local Projectiles: { [string]: ProjectileConfig } = {
 		PlayerDamage = 0,
 		MinFalloffMultiplier = 1.0,
 		EffectDuration = 15,
-	}),
+	} :: ProjectileConfig),
 }
 
 return table.freeze(Projectiles)

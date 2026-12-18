@@ -1,11 +1,12 @@
 --!strict
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Frozen = require(ReplicatedStorage.Shared.Frozen)
 local Types = require(ReplicatedStorage.Shared.Types)
 
 export type NPCConfig = Types.NPCConfig
 
 local NPCs: { [string]: NPCConfig } = {
-	rt_guard = table.freeze({
+	rt_guard = Frozen.of({
 		Id = "rt_guard",
 		DisplayName = "RT Guard",
 		Kind = "Guard" :: Types.NPCKind,
@@ -35,8 +36,8 @@ local NPCs: { [string]: NPCConfig } = {
 		SecondaryColor = Color3.fromRGB(36, 40, 44),
 		AccentColor = Color3.fromRGB(215, 170, 60),
 		Scale = 1.0,
-	}),
-	rt_scientist = table.freeze({
+	} :: NPCConfig),
+	rt_scientist = Frozen.of({
 		Id = "rt_scientist",
 		DisplayName = "RT Scientist",
 		Kind = "Guard" :: Types.NPCKind,
@@ -66,8 +67,8 @@ local NPCs: { [string]: NPCConfig } = {
 		SecondaryColor = Color3.fromRGB(235, 205, 65),
 		AccentColor = Color3.fromRGB(95, 225, 245),
 		Scale = 1.0,
-	}),
-	deer = table.freeze({
+	} :: NPCConfig),
+	deer = Frozen.of({
 		Id = "deer",
 		DisplayName = "Deer",
 		Kind = "Animal" :: Types.NPCKind,
@@ -87,8 +88,8 @@ local NPCs: { [string]: NPCConfig } = {
 		SecondaryColor = Color3.fromRGB(218, 200, 175),
 		AccentColor = Color3.fromRGB(115, 85, 55),
 		Scale = 1.0,
-	}),
-	boar = table.freeze({
+	} :: NPCConfig),
+	boar = Frozen.of({
 		Id = "boar",
 		DisplayName = "Wild Boar",
 		Kind = "Animal" :: Types.NPCKind,
@@ -108,8 +109,8 @@ local NPCs: { [string]: NPCConfig } = {
 		SecondaryColor = Color3.fromRGB(62, 48, 40),
 		AccentColor = Color3.fromRGB(235, 228, 205),
 		Scale = 0.9,
-	}),
-	wolf = table.freeze({
+	} :: NPCConfig),
+	wolf = Frozen.of({
 		Id = "wolf",
 		DisplayName = "Wolf",
 		Kind = "Animal" :: Types.NPCKind,
@@ -131,8 +132,8 @@ local NPCs: { [string]: NPCConfig } = {
 		SecondaryColor = Color3.fromRGB(210, 212, 218),
 		AccentColor = Color3.fromRGB(245, 175, 55),
 		Scale = 0.95,
-	}),
-	bear = table.freeze({
+	} :: NPCConfig),
+	bear = Frozen.of({
 		Id = "bear",
 		DisplayName = "Grizzly Bear",
 		Kind = "Animal" :: Types.NPCKind,
@@ -154,7 +155,7 @@ local NPCs: { [string]: NPCConfig } = {
 		SecondaryColor = Color3.fromRGB(58, 38, 28),
 		AccentColor = Color3.fromRGB(145, 108, 82),
 		Scale = 1.35,
-	}),
+	} :: NPCConfig),
 }
 
 return table.freeze(NPCs)

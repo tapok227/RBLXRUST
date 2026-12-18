@@ -1,5 +1,6 @@
 --!strict
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Frozen = require(ReplicatedStorage.Shared.Frozen)
 local Types = require(ReplicatedStorage.Shared.Types)
 
 export type RecycleOutputEntry = Types.RecycleOutputEntry
@@ -8,7 +9,7 @@ export type RecycleEntry = {
 	Outputs: { RecycleOutputEntry },
 }
 
-local Entries: { [string]: RecycleEntry } = table.freeze({
+local Entries: { [string]: RecycleEntry } = Frozen.of({
 	-- Components & gear found on RT
 	tech_parts = table.freeze({
 		BatchSize = 1,
@@ -212,7 +213,7 @@ local Entries: { [string]: RecycleEntry } = table.freeze({
 			table.freeze({ Id = "scrap", Count = 35 }),
 		}),
 	}),
-})
+} :: { [string]: RecycleEntry })
 
 local Recycling = {}
 

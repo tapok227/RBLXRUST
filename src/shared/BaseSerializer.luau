@@ -3,6 +3,7 @@ local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BuildingConfig = require(ReplicatedStorage.Shared.configs.BuildingConfig)
+local Frozen = require(ReplicatedStorage.Shared.Frozen)
 local Types = require(ReplicatedStorage.Shared.Types)
 
 type BuildingBlockData = Types.BuildingBlockData
@@ -36,14 +37,14 @@ for idx, pieceType in BuildingConfig.PieceOrder do
 	ID_TO_MODULE[idx] = pieceType
 end
 
-local LEGACY_ALIAS_TO_CANONICAL: { [string]: ModuleType } = table.freeze({
+local LEGACY_ALIAS_TO_CANONICAL: { [string]: ModuleType } = Frozen.of({
 	floor = "roof",
 	TriangleFoundation = "triangle_foundation",
 	WindowWall = "window_wall",
 	TriangleFloor = "triangle_floor",
 	SquareStairs = "square_stairs",
 	TriangleStairs = "triangle_stairs",
-})
+} :: { [string]: ModuleType })
 for alias, canonical in LEGACY_ALIAS_TO_CANONICAL do
 	local id = MODULE_TO_ID[canonical]
 	if id ~= nil then
@@ -62,17 +63,17 @@ end
 table.freeze(TIER_TO_ID)
 table.freeze(ID_TO_TIER)
 
-local MOUNT_TO_CODE: { [string]: number } = table.freeze({
+local MOUNT_TO_CODE: { [string]: number } = Frozen.of({
 	Floor = 1,
 	Wall = 2,
 	Ceiling = 3,
-})
+} :: { [string]: number })
 
-local CODE_TO_MOUNT: { [number]: DefenseMountSurface } = table.freeze({
+local CODE_TO_MOUNT: { [number]: DefenseMountSurface } = Frozen.of({
 	[1] = "Floor",
 	[2] = "Wall",
 	[3] = "Ceiling",
-})
+} :: { [number]: DefenseMountSurface })
 
 local CRC32_TABLE: { [number]: number } = {}
 for i = 0, 255 do

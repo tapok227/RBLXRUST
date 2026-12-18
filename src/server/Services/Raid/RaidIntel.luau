@@ -605,18 +605,21 @@ local function applyPresetVariantOverrides(baseData: BaseData, tier: number, pre
 				p.Hp = BuildingGeometry.ComputeMaxHp(canonical, "stone")
 			end
 		end
-		table.insert(pieces, {
-			Uid = "preset1_shotgun_v3",
-			PieceType = "shotgun_trap",
-			Tier = "wood",
-			PosX = 0,
-			PosY = 10.2,
-			PosZ = -12,
-			RotY = 180,
-			MountSurface = "Ceiling",
-			Hp = BuildingConfig.Pieces.shotgun_trap.BaseHp,
-			Storage = { ["1"] = { Id = "shotgun_shell", Count = 8 } },
-		})
+		table.insert(
+			pieces,
+			{
+				Uid = "preset1_shotgun_v3",
+				PieceType = "shotgun_trap",
+				Tier = "wood",
+				PosX = 0,
+				PosY = 10.2,
+				PosZ = -12,
+				RotY = 180,
+				MountSurface = "Ceiling",
+				Hp = BuildingConfig.Pieces.shotgun_trap.BaseHp,
+				Storage = { ["1"] = { Id = "shotgun_shell", Count = 8 } },
+			} :: SavedBuildPiece
+		)
 	elseif presetUserId == -1012 then
 		for idx, p in pieces do
 			local canonical = BuildingGeometry.CanonicalPieceType(p.PieceType)
@@ -625,43 +628,52 @@ local function applyPresetVariantOverrides(baseData: BaseData, tier: number, pre
 				p.Hp = BuildingGeometry.ComputeMaxHp(canonical, "stone")
 			end
 		end
-		table.insert(pieces, {
-			Uid = "p2_turret_v2",
-			PieceType = "auto_turret",
-			Tier = "wood",
-			PosX = 12,
-			PosY = 1,
-			PosZ = 0,
-			RotY = 0,
-			MountSurface = "Floor",
-			Hp = BuildingConfig.Pieces.auto_turret.BaseHp,
-			Storage = { ["1"] = { Id = "pistol_ammo", Count = 32 } },
-		})
+		table.insert(
+			pieces,
+			{
+				Uid = "p2_turret_v2",
+				PieceType = "auto_turret",
+				Tier = "wood",
+				PosX = 12,
+				PosY = 1,
+				PosZ = 0,
+				RotY = 0,
+				MountSurface = "Floor",
+				Hp = BuildingConfig.Pieces.auto_turret.BaseHp,
+				Storage = { ["1"] = { Id = "pistol_ammo", Count = 32 } },
+			} :: SavedBuildPiece
+		)
 	elseif presetUserId == -1022 then
-		table.insert(pieces, {
-			Uid = "p2_mine_v3",
-			PieceType = "landmine",
-			Tier = "wood",
-			PosX = 6,
-			PosY = 1,
-			PosZ = -2,
-			RotY = 0,
-			MountSurface = "Floor",
-			Hp = 40,
-		})
+		table.insert(
+			pieces,
+			{
+				Uid = "p2_mine_v3",
+				PieceType = "landmine",
+				Tier = "wood",
+				PosX = 6,
+				PosY = 1,
+				PosZ = -2,
+				RotY = 0,
+				MountSurface = "Floor",
+				Hp = 40,
+			} :: SavedBuildPiece
+		)
 	elseif presetUserId == -1013 then
-		table.insert(pieces, {
-			Uid = "p3_turret_v2",
-			PieceType = "auto_turret",
-			Tier = "wood",
-			PosX = 0,
-			PosY = 1,
-			PosZ = -6,
-			RotY = 0,
-			MountSurface = "Floor",
-			Hp = BuildingConfig.Pieces.auto_turret.BaseHp,
-			Storage = { ["1"] = { Id = "pistol_ammo", Count = 48 } },
-		})
+		table.insert(
+			pieces,
+			{
+				Uid = "p3_turret_v2",
+				PieceType = "auto_turret",
+				Tier = "wood",
+				PosX = 0,
+				PosY = 1,
+				PosZ = -6,
+				RotY = 0,
+				MountSurface = "Floor",
+				Hp = BuildingConfig.Pieces.auto_turret.BaseHp,
+				Storage = { ["1"] = { Id = "pistol_ammo", Count = 48 } },
+			} :: SavedBuildPiece
+		)
 	elseif presetUserId == -1023 then
 		for _, p in pieces do
 			local canonical = BuildingGeometry.CanonicalPieceType(p.PieceType)
@@ -670,18 +682,21 @@ local function applyPresetVariantOverrides(baseData: BaseData, tier: number, pre
 				p.Hp = BuildingGeometry.ComputeMaxHp(canonical, "armored")
 			end
 		end
-		table.insert(pieces, {
-			Uid = "p3_shotgun_v3",
-			PieceType = "shotgun_trap",
-			Tier = "wood",
-			PosX = 12,
-			PosY = 10.2,
-			PosZ = -12,
-			RotY = 180,
-			MountSurface = "Ceiling",
-			Hp = BuildingConfig.Pieces.shotgun_trap.BaseHp,
-			Storage = { ["1"] = { Id = "shotgun_shell", Count = 12 } },
-		})
+		table.insert(
+			pieces,
+			{
+				Uid = "p3_shotgun_v3",
+				PieceType = "shotgun_trap",
+				Tier = "wood",
+				PosX = 12,
+				PosY = 10.2,
+				PosZ = -12,
+				RotY = 180,
+				MountSurface = "Ceiling",
+				Hp = BuildingConfig.Pieces.shotgun_trap.BaseHp,
+				Storage = { ["1"] = { Id = "shotgun_shell", Count = 12 } },
+			} :: SavedBuildPiece
+		)
 	end
 	baseData.BaseTier = math.clamp(math.floor(tier), 1, 3)
 	return baseData

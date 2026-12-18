@@ -1,4 +1,6 @@
 --!strict
+local Frozen = require(script.Parent.Frozen)
+
 return table.freeze({
 	MAX_TC_WALL_LAYERS = 2,
 	MIN_TURRET_DISTANCE = 14,
@@ -201,61 +203,61 @@ return table.freeze({
 				RequiredBaseTier = 1,
 				DangerLabel = "Low (Wood/Stone)",
 				RewardLabel = "Scrap, Metal Ore, Basic Gear",
-				LaunchCost = table.freeze({ scrap = 30 }),
-				DefenseBonus = table.freeze({ scrap = 25 }),
-				PresetTcLoot = table.freeze({
+				LaunchCost = Frozen.of({ scrap = 30 } :: { [string]: number }),
+				DefenseBonus = Frozen.of({ scrap = 25 } :: { [string]: number }),
+				PresetTcLoot = Frozen.of({
 					table.freeze({ Id = "wood", Count = 250 }),
 					table.freeze({ Id = "stone", Count = 150 }),
 					table.freeze({ Id = "scrap", Count = 40 }),
-				}),
-				PresetBoxLoot = table.freeze({
+				} :: { { Id: string, Count: number } }),
+				PresetBoxLoot = Frozen.of({
 					table.freeze({ Id = "scrap", Count = 140 }),
 					table.freeze({ Id = "metal_ore", Count = 120 }),
 					table.freeze({ Id = "tech_parts", Count = 3 }),
 					table.freeze({ Id = "pistol_ammo", Count = 24 }),
 					table.freeze({ Id = "cooked_meat", Count = 5 }),
 					table.freeze({ Id = "bp_pipe_pistol", Count = 1 }),
-				}),
+				} :: { { Id: string, Count: number } }),
 			}),
 			[2] = table.freeze({
 				Tier = 2,
 				RequiredBaseTier = 2,
 				DangerLabel = "Medium (Metal)",
 				RewardLabel = "Metal Ore, Tech Parts, Ammo",
-				LaunchCost = table.freeze({ scrap = 75, metal_ore = 40 }),
-				DefenseBonus = table.freeze({ scrap = 60, metal_ore = 25 }),
-				PresetTcLoot = table.freeze({
+				LaunchCost = Frozen.of({ scrap = 75, metal_ore = 40 } :: { [string]: number }),
+				DefenseBonus = Frozen.of({ scrap = 60, metal_ore = 25 } :: { [string]: number }),
+				PresetTcLoot = Frozen.of({
 					table.freeze({ Id = "metal_ore", Count = 160 }),
 					table.freeze({ Id = "scrap", Count = 80 }),
-				}),
-				PresetBoxLoot = table.freeze({
+				} :: { { Id: string, Count: number } }),
+				PresetBoxLoot = Frozen.of({
 					table.freeze({ Id = "scrap", Count = 240 }),
 					table.freeze({ Id = "metal_ore", Count = 160 }),
 					table.freeze({ Id = "tech_parts", Count = 8 }),
 					table.freeze({ Id = "satchel_charge", Count = 2 }),
 					table.freeze({ Id = "pistol_ammo", Count = 48 }),
 					table.freeze({ Id = "bp_shotgun_trap", Count = 1 }),
-				}),
+				} :: { { Id: string, Count: number } }),
 			}),
 			[3] = table.freeze({
 				Tier = 3,
 				RequiredBaseTier = 3,
 				DangerLabel = "High (Armored)",
 				RewardLabel = "HQM, Tech Parts, Explosives",
-				LaunchCost = table.freeze({ scrap = 140, tech_parts = 2 }),
-				DefenseBonus = table.freeze({ scrap = 120, tech_parts = 1 }),
-				PresetTcLoot = table.freeze({
+				LaunchCost = Frozen.of({ scrap = 140, tech_parts = 2 } :: { [string]: number }),
+				DefenseBonus = Frozen.of({ scrap = 120, tech_parts = 1 } :: { [string]: number }),
+				PresetTcLoot = Frozen.of({
 					table.freeze({ Id = "high_quality_metal", Count = 25 }),
 					table.freeze({ Id = "scrap", Count = 150 }),
-				}),
-				PresetBoxLoot = table.freeze({
+				} :: { { Id: string, Count: number } }),
+				PresetBoxLoot = Frozen.of({
 					table.freeze({ Id = "scrap", Count = 350 }),
 					table.freeze({ Id = "high_quality_metal", Count = 50 }),
 					table.freeze({ Id = "tech_parts", Count = 16 }),
 					table.freeze({ Id = "c4_charge", Count = 2 }),
 					table.freeze({ Id = "rocket", Count = 3 }),
 					table.freeze({ Id = "bp_c4_charge", Count = 1 }),
-				}),
+				} :: { { Id: string, Count: number } }),
 			}),
 		}),
 	}),

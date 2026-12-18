@@ -1,5 +1,6 @@
 --!strict
 
+local Frozen = require(script.Parent.Frozen)
 local InventoryTypes = require(script.Inventory)
 local BaseTypes = require(script.Base)
 local CombatTypes = require(script.Combat)
@@ -115,7 +116,7 @@ export type NetResult<T> = {
 	Message: string?,
 }
 
-local VALID_MODULE_TYPES: { [string]: boolean } = table.freeze({
+local VALID_MODULE_TYPES: { [string]: boolean } = Frozen.of({
 	foundation = true,
 	triangle_foundation = true,
 	wall = true,
@@ -148,22 +149,22 @@ local VALID_MODULE_TYPES: { [string]: boolean } = table.freeze({
 	TriangleFloor = true,
 	SquareStairs = true,
 	TriangleStairs = true,
-})
+} :: { [string]: boolean })
 
-local VALID_BUILDING_TIERS: { [string]: boolean } = table.freeze({
+local VALID_BUILDING_TIERS: { [string]: boolean } = Frozen.of({
 	wood = true,
 	stone = true,
 	metal = true,
 	armored = true,
-})
+} :: { [string]: boolean })
 
-local VALID_TRANSFER_REASONS: { [string]: boolean } = table.freeze({
+local VALID_TRANSFER_REASONS: { [string]: boolean } = Frozen.of({
 	Extraction = true,
 	ReturnToMap = true,
 	StartRaid = true,
 	RaidReturn = true,
 	RaidDefense = true,
-})
+} :: { [string]: boolean })
 
 local DEFAULT_MAX_VECTOR_COORD = 1e6
 
