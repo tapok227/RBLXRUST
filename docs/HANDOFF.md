@@ -4,29 +4,28 @@
 > Читают оба агента: Antigravity (правило `00_core_workflow.md`) и Claude Code (подключён в `CLAUDE.md`).
 
 - **Агент:** Claude Code
-- **Дата:** 2026-12-18 (ночь)
-- **Ветка / коммит сессии (сообщение коммита, который включает этот HANDOFF):** `main` / «docs(handoff): combat phases 0–2a done, next 2b»
+- **Дата:** 2026-12-18
+- **Ветка / коммит сессии (сообщение коммита, который включает этот HANDOFF):** `main` / «wip: combat phase 2b — magazines, reload, sprint-fire lock, crouch (playtest pending)»
 
-## Сделано
-- План реалистичной боёвки: `docs/COMBAT_PLAN.md` (решения по умолчанию: вид от 1-го лица, без прицела, одно HP + зоны, броня — позже).
-- Фаза 0: `CombatService`/`SurvivalService` разбиты на `Services/Combat/*`, `Services/Survival/*` (все < 600).
-- Фаза 1: полигон кодом `World/TestRange.luau` (Studio: спавн на полигоне, стойка-выдача, табло попаданий, движущаяся мишень, укрытие); `World/BasePlaceBootstrap.luau` для плейса `PlayerBase`; `ServerStorage.DevHook` (Studio) — `give/count/loadout/bleed/damage/teleport/shoot/lastHit`, описание в `docs/PLACES.md`.
-- Фаза 2a: огнестрел — серверные пули с падением/сопротивлением (`Combat/Firearms.luau`, `shared/BulletMath.luau`, `configs/Ammo.luau`, `configs/HitZones.luau`), зоны Head/Thorax/Stomach/Arms/Legs, замедление от ног, кровотечение; новые `semi_rifle`, `assault_rifle`, `pump_shotgun`. Цифры — `docs/BALANCE.md`. В Studio проверено: винтовка в голову летальна, грудь 42/52, на 170 studs падение и урон по таблице.
-- Агенты: `phase-plan` — усилие фазы задавать явно; `studio-playtest` — DevHook; принципы из pstack (MIT) в `00_core_workflow.md`; ручной скил `lessons-to-lint`; плагин `claude-platform` отключён в `.claude/settings.json`.
+## Сделано (Фаза 2b, код; playtest НЕ проведён)
+- Магазин в `Slot.Mag` (только сервер; `DataVersion 10`, шаг миграции — no-op, проверка в `Serialization.deserializeInventory`). Чистые функции — `shared/MagazineMath.luau` (+ `tests/MagazineMath.spec.luau`). Удаление слота с оружием (`ConsumeSlot`, `RemoveItem`, `ClearInventory` -> рюкзак) возвращает патроны россыпью.
+- `Combat/Magazines.luau`: `ReloadRequest`/`CheckMagRequest` -> `WeaponStateSync` (примерный уровень); перезарядка на `Heartbeat`, патроны из инвентаря списываются в конце под `RunLocked "AttackAmmo"`; прерывается сменой слота/смертью/телепортом; дробовик по патрону, выстрел прерывает дозарядку.
+- `CombatService`: огнестрел тратит патрон из магазина; спринт + `SprintToFireDelay` блокируют выстрел (`Stamina.IsFireLockedBySprint`).
+- Присед: `Stamina.SetCrouching` (`CrouchStateRequest`, атрибут `IsCrouching`, скорость x0.5, спринт снимает присед). Клиент `Combat/WeaponState.luau`: `R`/`T`/`C`, `CameraOffset`; **крафт переехал с `C` на `Q`**.
+- `Combat/Wounds.luau`: ранения от пуль и стрел (`hunting_bow.BleedChance = 0.35`).
+- DevHook: `equip`, `reload`, `mag`, `sprint`, `crouch`, `container`. Таблица — `docs/BALANCE.md`.
 
 ## Следующий шаг
-- Фаза 2b по `docs/COMBAT_PLAN.md` (Opus, high), затем Фаза 3 (ощущение на клиенте: ADS, sway/bob, отдача камеры, присед, без прицела).
-- У оружия нет моделей Tool (визуал есть только у ракетницы) — нужны greybox-модели в `Assets.Weapons` (Фаза 3).
-- Старые 64 ошибки типов и файлы > 600 строк — по списку в `git show 2212cdb:docs/HANDOFF.md`.
+- **Playtest 2b** (Studio + `rojo serve`, MCP `Roblox_Studio` должен видеть Studio — в этой сессии `list_roblox_studios` был пуст): 10 сценариев — loadout -> equip -> reload -> стрельба до пустого -> быстрая перезарядка (MagSize+1, ammo -6) -> прерывание сменой слота -> выстрел во время перезарядки -> спринт -> присед (8/16) -> дробовик по патрону -> смерть с полупустым магазином (в рюкзаке C+R патронов). После PASS — коммит `feat(combat): magazines, reload, sprint-fire lock, crouch (combat phase 2b)` и отметка 2b в «Статус» `docs/COMBAT_PLAN.md`.
+- Затем Фаза 3 (ощущение на клиенте). У оружия нет моделей Tool — greybox в `Assets.Weapons` (Фаза 3).
 
 ## Статус проверки
-- `scripts/check.ps1`: stylua OK, selene 0/0, types OK (64 в базе), rojo OK, `[TESTS] 51 passed, 0 failed`. Playtest фаз 0/1/2a через rbx-verifier — OK.
+- `scripts/check.ps1`: stylua OK, selene 0/0, types OK (64 в базе), rojo OK, `[TESTS] 59 passed, 0 failed`. Playtest 2b — не проведён.
 
 ## Подводные камни
-- `InventoryService.AddItem` возвращает **остаток** (сколько не влезло), не добавленное; данные Studio сохраняются между запусками — инвентарь забивается, выстрелы без патронов молча отклоняются.
+- Новое оружие (в т.ч. `loadout`) выдаётся с пустым магазином — сначала `reload`. DevHook `shoot` берёт магазин из первого слота с этим оружием, `reload` — только у экипированного (`equip`).
+- Литералы слотов из `type(v) == "table"` дают error-type полей и ломают присвоение `Slot` (из-за `Mag?`): кастуй `v.Id :: string`, `v.Count :: number`.
+- `InventoryService.AddItem` возвращает **остаток**; данные Studio сохраняются между запусками.
 - `execute_luau` грузит свои копии модулей: действия в живой игре — только через `ServerStorage.DevHook`.
 - `Humanoid.Died` не срабатывает у заякоренного гуманоида без `HumanoidRootPart` — следить за `HealthChanged`.
-- Сессии через `start_session` нельзя запускать из хода, начатого уведомлением субагента: фазы шли субагентами с явными `model`/`effort`.
-- `Frozen.of(L :: T)`: без каста `T` литералы расширяются до `string`. luau-lsp не держит сужение `T?` у upvalue/полей — берите локальную копию.
-- Ключ `types/baseline.json` содержит путь: при переносе кода сверяй мультимножество сообщений до/после.
 - `.claude/skills` — junction, не в git; на новой машине: `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/setup_agent_links.ps1`.

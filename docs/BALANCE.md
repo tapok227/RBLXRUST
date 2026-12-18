@@ -55,6 +55,18 @@
 
 Урон на 15 studs (в скобках — выстрелы до смерти); на 150 studs пистолет: голова 61, грудь 24 (5).
 
+### Магазины и перезарядка (фаза 2b, `configs/Weapons.luau`)
+Быстрая перезарядка (в оружии есть патрон) доводит до `MagSize + 1` (патронник), пустая — до `MagSize`. Дробовик — по одному патрону, ёмкость `MagSize`, выстрел прерывает дозарядку. Стрельба в спринте запрещена и `SprintToFireDelay` после него. Присед: скорость `x0.5` (`Config.CROUCH_SPEED_MULTIPLIER`), разброс `x CrouchSpreadMultiplier`.
+
+| Оружие | `MagSize` | `ReloadTime`, с | `ReloadEmptyTime`, с | `SprintToFireDelay`, с |
+|---|---:|---:|---:|---:|
+| `pipe_pistol` | 8 (+1) | 1.6 | 2.1 | 0.2 |
+| `semi_rifle` | 10 (+1) | 2.0 | 2.6 | 0.25 |
+| `assault_rifle` | 30 (+1) | 2.3 | 3.0 | 0.3 |
+| `pump_shotgun` | 5 | 0.55 за патрон | 1.1 (первый + досыл) | 0.25 |
+
+Стрелы (`hunting_bow`): те же зоны — ноги замедляют, грудь/живот — кровотечение с шансом `BleedChance = 35%`.
+
 ## 2. Тестовые стенды в Studio (`Workspace.QA_TestArena`)
 > Боевой полигон (линии 10–300 studs, гонги, манекены, табло попаданий, стойка оружия) теперь строится кодом: `World/TestRange.luau` (`Workspace.TestRange`, Studio/`Config.DevTools`). Ниже — старые QA-стенды, они остаются в файле Studio.
 - `Workbench_Vendor_Stand`: `QA_WB_Tier1..3` (разнесены на 35 studs, кольца радиуса `16` studs) и `QA_VendorHubZone` (`NoBuild` + `VendorHubZone`, 3 NPC-торговца с `ProximityPrompt`).

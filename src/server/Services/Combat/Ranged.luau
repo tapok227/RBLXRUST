@@ -12,6 +12,7 @@ local CreativeService = require(ServerScriptService.Server.Services.CreativeServ
 local RaidService = require(ServerScriptService.Server.Services.RaidService)
 local Validation = require(ServerScriptService.Server.Services.Combat.Validation)
 local Dummies = require(ServerScriptService.Server.Services.Combat.Dummies)
+local Wounds = require(ServerScriptService.Server.Services.Combat.Wounds)
 
 type WeaponConfig = Types.WeaponConfig
 
@@ -184,6 +185,7 @@ local function launchServerProjectile(
 					local targetPlayer = Players:GetPlayerFromCharacter(targetModel)
 					if targetPlayer ~= nil then
 						RaidService.NotifyRaiderDamaged(targetPlayer)
+						Wounds.Apply(targetPlayer, targetHumanoid, hitZone, weapon.BleedChance or 0)
 					end
 				else
 					local structDmg = projCfg.StructureDamage or weapon.Damage

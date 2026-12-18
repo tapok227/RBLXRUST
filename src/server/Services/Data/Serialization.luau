@@ -6,6 +6,8 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Types = require(ReplicatedStorage.Shared.Types)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Recipes = require(ReplicatedStorage.Shared.configs.Recipes)
+local Weapons = require(ReplicatedStorage.Shared.configs.Weapons)
+local MagazineMath = require(ReplicatedStorage.Shared.MagazineMath)
 local SecurityService = require(ServerScriptService.Server.Services.SecurityService)
 local DataState = require(ServerScriptService.Server.Services.Data.DataState)
 
@@ -19,6 +21,16 @@ type DefenseLogEntry = Types.DefenseLogEntry
 local MAX_SAVED_DEFENSE_REPORTS = DataState.MAX_SAVED_DEFENSE_REPORTS
 
 local Serialization = {}
+
+-- Slot.Mag: только у магазинного оружия, целое в [0, MaxRounds]; 0 хранится как nil.
+local function readMag(id: string, raw: any): number?
+	local weapon = Weapons[id]
+	if weapon == nil or not MagazineMath.IsMagazineWeapon(weapon) then
+		return nil
+	end
+	local rounds = MagazineMath.SanitizeRounds(raw, weapon)
+	return if rounds > 0 then rounds else nil
+end
 
 local function deserializeInventory(rawInv: { [any]: any }): Types.Inventory
 	local inv: Types.Inventory = {}
@@ -37,6 +49,7 @@ local function deserializeInventory(rawInv: { [any]: any }): Types.Inventory
 			inv[slotIndex] = {
 				Id = v.Id,
 				Count = math.floor(v.Count),
+				Mag = readMag(v.Id, v.Mag),
 			}
 		end
 	end
@@ -51,6 +64,7 @@ local function serializeInventory(inv: Types.Inventory): { [string]: Slot }
 			raw[tostring(i)] = {
 				Id = slot.Id,
 				Count = slot.Count,
+				Mag = readMag(slot.Id, slot.Mag),
 			}
 		end
 	end
@@ -71,8 +85,8 @@ local function deserializeEquipment(rawEquip: any): EquipmentMap
 			and v.Count > 0
 		then
 			equip[equipKey :: string] = {
-				Id = v.Id,
-				Count = math.floor(v.Count),
+				Id = v.Id :: string,
+				Count = math.floor(v.Count :: number),
 			}
 		end
 	end
@@ -279,8 +293,8 @@ local function deserializeStorage(rawStorage: any, maxSlots: number): { [string]
 			and v.Count > 0
 		then
 			storage[tostring(slotIndex)] = {
-				Id = v.Id,
-				Count = math.floor(v.Count),
+				Id = v.Id :: string,
+				Count = math.floor(v.Count :: number),
 			}
 		end
 	end

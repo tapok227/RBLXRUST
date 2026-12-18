@@ -52,8 +52,8 @@ local function parseContainerSlots(payload: any): Inventory
 			and v.Count > 0
 		then
 			slots[index] = {
-				Id = v.Id,
-				Count = v.Count,
+				Id = v.Id :: string,
+				Count = v.Count :: number,
 			}
 		end
 	end

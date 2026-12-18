@@ -65,6 +65,7 @@ local Weapons: { [string]: WeaponConfig } = {
 		DrawFullTime = 1.0,
 		FalloffStartRatio = 0.6,
 		MinFalloffMultiplier = 0.65,
+		BleedChance = 0.35,
 	} :: WeaponConfig),
 	-- Огнестрел: урон, скорость пули, падение и дальность — в configs/Ammo (Damage/HeadshotMultiplier = 0/1 не используются);
 	-- здесь темп (Cooldown), разброс, отдача, DamageMultiplier и Range (луч прицела клиента).
@@ -83,6 +84,10 @@ local Weapons: { [string]: WeaponConfig } = {
 		MoveSpreadDeg = 2.4,
 		AirSpreadDeg = 5.2,
 		CrouchSpreadMultiplier = 0.55,
+		MagSize = 8,
+		ReloadTime = 1.6,
+		ReloadEmptyTime = 2.1,
+		SprintToFireDelay = 0.2,
 	} :: WeaponConfig),
 	semi_rifle = Frozen.of({
 		Category = "Ranged" :: Types.WeaponCategory,
@@ -99,6 +104,10 @@ local Weapons: { [string]: WeaponConfig } = {
 		MoveSpreadDeg = 2.2,
 		AirSpreadDeg = 5.5,
 		CrouchSpreadMultiplier = 0.5,
+		MagSize = 10,
+		ReloadTime = 2.0,
+		ReloadEmptyTime = 2.6,
+		SprintToFireDelay = 0.25,
 	} :: WeaponConfig),
 	assault_rifle = Frozen.of({
 		Category = "Ranged" :: Types.WeaponCategory,
@@ -116,6 +125,10 @@ local Weapons: { [string]: WeaponConfig } = {
 		MoveSpreadDeg = 2.8,
 		AirSpreadDeg = 6.5,
 		CrouchSpreadMultiplier = 0.55,
+		MagSize = 30,
+		ReloadTime = 2.3,
+		ReloadEmptyTime = 3.0,
+		SprintToFireDelay = 0.3,
 	} :: WeaponConfig),
 	pump_shotgun = Frozen.of({
 		Category = "Ranged" :: Types.WeaponCategory,
@@ -132,6 +145,11 @@ local Weapons: { [string]: WeaponConfig } = {
 		MoveSpreadDeg = 1.6,
 		AirSpreadDeg = 3.5,
 		CrouchSpreadMultiplier = 0.7,
+		MagSize = 5,
+		ReloadTime = 0.55,
+		ReloadEmptyTime = 1.1,
+		ReloadPerRound = true,
+		SprintToFireDelay = 0.25,
 	} :: WeaponConfig),
 	rocket_launcher = Frozen.of({
 		Category = "Ranged" :: Types.WeaponCategory,

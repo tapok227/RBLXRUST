@@ -39,6 +39,7 @@
 - `ComputeDistanceFalloff` / `ComputeFinalDamage` / `CastHitscan` -> Урон стрел/hitscan, рейкаст с отсечкой дыма.
 - `ComputePosition/Velocity(…, drag?)` / `Spawn(options)` / `Cancel` -> Кинематика (линейный drag) и симуляция снарядов на `Heartbeat` (`BlockOnSmoke`).
 - `BulletMath` (`src/shared/BulletMath.luau`): `EstimateFlight` (время/падение), `AmmoLifetime`, `ComputeBulletDamage` (зона, скорость), `PelletCount`, `SpreadDirection`.
+- `MagazineMath` (`src/shared/`): `IsMagazineWeapon`, `Capacity`/`MaxRounds` (+1 патронник), `PlanReload`, `FillLevel`, `UnloadSlot`, `SanitizeRounds`.
 
 ### Конфиги (`src/shared/configs/`)
 - `Items.luau`, `Consumables.luau`, `Tools.luau`, `Nodes.luau`, `Recipes.luau` -> Декларативные таблицы предметов, расходников, инструментов, нод и 27+ рецептов крафта.
@@ -80,7 +81,7 @@
 - `Services/Data/` (реэкспорт через `DataService`; порядок `require` как в списке): `DataState` (шаблон, `PlayerStore`), `Serialization`, `BaseSerialization`, `Migrations` (`vN -> vN+1`), `RaidRegistry`, `ProfileSession` (загрузка, хеш, transfer).
 
 ### `TeleportService` (`src/server/Services/TeleportService.luau`)
-- `TransferPlayer(player, options): TransferReceipt` -> Транзакционный переход **Commit-Before-Teleport** (Lock -> Flush + `InventoryHash` + `TransferNonce` в `MemoryStoreService` -> `ReleaseForTeleport` -> `TeleportAsync` с откатом при сбое).
+- `TransferPlayer(player, options): TransferReceipt` -> Транзакционный переход **Commit-Before-Teleport** (Lock -> Flush + `InventoryHash` + `TransferNonce` в `MemoryStore` -> `ReleaseForTeleport` -> `TeleportAsync`, откат при сбое).
 - `OnPlayerArrived(player)` -> Consume `TransferNonce`, ожидание `SessionLock`, сверка `ExpectedInventoryHash`.
 - `GetArrivedPayload` / `GetLastReceipt` / `Init()` -> Инициализация строго до `DataService`.
 
@@ -113,7 +114,7 @@
 ### `SurvivalService` (`src/server/Services/SurvivalService.luau`)
 - `Survival/`: `Common` (хелперы, атрибуты), `Stamina`, `Bleeding`, `LootBag` (рюкзак смерти), `Vitals` (тик голода/HP, `Bind`), `ConsumableUse`; API ниже — алиасы на них.
 - `GetStats` / `GetStamina` / `AddStamina` / `ResetSprintState` / `ApplyWoundSlow` / `ApplyBleeding` / `ClearBleeding` -> Статы выживания, выносливость, кровотечение и `WellFed`.
-- `Init()` -> Тик выживания (`2.0` с), `Heartbeat` спринта (`16 <-> 24` с `SlowMultiplier`), `UseConsumable` и спавн рюкзака при смерти.
+- `Init()` -> Тик выживания (`2.0` с), `Heartbeat` спринта/приседа (`Stamina` — единственный владелец `WalkSpeed`, `CrouchStateRequest`), `UseConsumable`, рюкзак при смерти.
 
 ### `LootService` (`src/server/Services/LootService.luau` + `Loot/`)
 - `Loot/`: `LootState` (типы, таблицы, хелперы слотов/зрителей), `LootPoi` (POI-ящики), `LootRemotes` (Remote); API сервиса — через `Bind`.
@@ -125,8 +126,8 @@
 - `TriggerAirdropNow(descentTimeOverride?)` / `GetActiveAirdropModel()` / `GetActiveAirdropContainerId()` / `Init()` -> Цикл Supply Drop (раз в `420` с).
 
 ### `CombatService` (`src/server/Services/CombatService.luau`)
-- `Combat/`: `Validation`, `Melee` (конус), `Ranged` (стрелы/ракеты, `ProjectileSpawn`), `Firearms` (пули из `configs/Ammo`, дробь, ранения), `Dummies` (`OnHit`/`ReportHit`).
-- `GetEquippedWeapon(player)` / `Init()` -> Валидация `AttackRequest` (темп, origin, патрон, лимит пуль), снаряды и пули через `Ballistics.Spawn`, ближний бой.
+- `Combat/`: `Validation`, `Melee`, `Ranged` (стрелы/ракеты), `Firearms` (пули, дробь), `Wounds`, `Dummies`, `Magazines` (`Slot.Mag`, `ReloadRequest`/`CheckMagRequest` -> `WeaponStateSync`).
+- `GetEquippedWeapon(player)` / `Init()` -> `AttackRequest` (темп, origin, патрон из магазина, спринт + `SprintToFireDelay`, лимит пуль), `Ballistics.Spawn`, ближний бой.
 
 ### `WorldService` (`src/server/Services/WorldService.luau` + `World/`)
 - `World/TestRange` (`Workspace.TestRange`, Studio/`DevTools`), `World/BasePlaceBootstrap` (плейс `PlayerBase`), `World/DevHooks` (`ServerStorage.DevHook`). Раскладка — `Shared/RangeLayout`; см. `docs/PLACES.md`.
@@ -181,7 +182,7 @@
 
 ## 4. Клиентские контроллеры (`StarterPlayer.StarterPlayerScripts.Client.Controllers`)
 
-Подмодули крупных контроллеров — в папках `Building/`, `Raid/`, `ToolCupboard/`, `Crafting/`, `Vendor/`, `Projectile/`, `Combat/` (загрузчик их пропускает): `*State` — общее состояние (скаляры только полями `State.x`), API контроллера — через `Bind(controller)`.
+Подмодули крупных контроллеров — в папках `Building/`, `Raid/`, `ToolCupboard/`, `Crafting/`, `Vendor/`, `Projectile/`, `Combat/` (загрузчик их пропускает): `*State` — общее состояние (скаляры — полями `State.x`), API — через `Bind(controller)`.
 
 - `InventoryController`: `.Changed`, `.GetInventory()`, `.GetSlot(i)`, `.OnChanged(cb)`, `.RequestMove(from, to)`, `.Init()`.
 - `HotbarController`: `.SelectionChanged`, `.SelectSlot(i)`, `.GetSelectedSlot()`, `.Init()`.
@@ -195,7 +196,7 @@
 - `MovementController`: `.Init()` — запрос спринта (`LeftShift` / сенсорная кнопка) и `SprintStateRequest`.
 - `ConsumableController`: `.Init()` — использование расходников и изучение свитков `bp_*`.
 - `LootController`: `.OpenChanged`, `.IsOpen()`, `.GetActiveContainerId()`, `.CanDeposit()`, `.RequestDeposit(slot)`, `.Close()`, `.Init()`.
-- `CombatController`: `.Init()` — прицел, хитмаркер, отдача, разброс, натяжение лука и метание гранат.
+- `CombatController`: `.Init()` — прицел, хитмаркер, отдача, разброс, лук, гранаты; `Combat/WeaponState` — `R`/`T`/`C` (присед), блок выстрела.
 - `ProjectileController`: `.SpawnLocalProjectile(id, …)`, `.GetActiveVisualCount()`, `.Init()` — визуал ракет, стрел, гранат и пуль (`id` из `configs/Ammo`).
 - `WorldEventController`: `.IsBannerVisible()`, `.GetActiveBeaconCount()`, `.Init()`.
 - `ExtractionController`: `.IsVisible()`, `.GetState()`, `.Init()`.

@@ -87,8 +87,8 @@ local function parseTcSlots(rawSlots: any): Inventory
 			and v.Count > 0
 		then
 			slots[index] = {
-				Id = v.Id,
-				Count = math.floor(v.Count),
+				Id = v.Id :: string,
+				Count = math.floor(v.Count :: number),
 			}
 		end
 	end

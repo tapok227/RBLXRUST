@@ -40,9 +40,12 @@ local RATE_LIMIT_RULES: { [string]: RateLimitRule } = table.freeze({
 	[Net.Events.AttackRequest] = table.freeze({ Capacity = 12, RefillPerSec = 10, Category = "Combat" }), -- автомат ~8 выстр/с; темп держит Cooldown
 	[Net.Events.HitNode] = table.freeze({ Capacity = 5, RefillPerSec = 4, Category = "Combat" }),
 	[Net.Events.PlaceExplosiveRequest] = table.freeze({ Capacity = 3, RefillPerSec = 1.5, Category = "Combat" }),
+	[Net.Events.ReloadRequest] = table.freeze({ Capacity = 4, RefillPerSec = 2, Category = "Combat" }),
+	[Net.Events.CheckMagRequest] = table.freeze({ Capacity = 4, RefillPerSec = 2, Category = "Combat" }),
 
 	-- Movement
 	[Net.Events.SprintStateRequest] = table.freeze({ Capacity = 10, RefillPerSec = 8, Category = "Movement" }),
+	[Net.Events.CrouchStateRequest] = table.freeze({ Capacity = 6, RefillPerSec = 4, Category = "Movement" }),
 
 	-- Inventory
 	[Net.Events.InventoryMove] = table.freeze({ Capacity = 12, RefillPerSec = 8, Category = "Inventory" }),

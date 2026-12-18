@@ -7,6 +7,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Types = require(ReplicatedStorage.Shared.Types)
 local Items = require(ReplicatedStorage.Shared.configs.Items)
 local Net = require(ReplicatedStorage.Shared.Net)
+local MagazineMath = require(ReplicatedStorage.Shared.MagazineMath)
 local DataService = require(ServerScriptService.Server.Services.DataService)
 local SecurityService = require(ServerScriptService.Server.Services.SecurityService)
 
@@ -42,6 +43,7 @@ local function cloneInventory(inv: Inventory): Inventory
 			copy[i] = {
 				Id = slot.Id,
 				Count = slot.Count,
+				Mag = slot.Mag,
 			}
 		end
 	end
@@ -149,6 +151,19 @@ local function getCountInInventory(inv: Inventory, id: string): number
 	return total
 end
 
+-- Оружие ушло из инвентаря (крафт, сдача в ящик, продажа): патроны из его магазина возвращаются россыпью,
+-- оружие уходит пустым — патроны не теряются и не размножаются. Слот оружия освободился (MaxStack = 1), место есть.
+local function unloadRemovedSlot(inv: Inventory, slot: Slot)
+	local ammoId, rounds = MagazineMath.UnloadSlot(slot)
+	slot.Mag = nil
+	if ammoId ~= nil and rounds > 0 then
+		local lost = addItemInternal(inv, ammoId, rounds)
+		if lost > 0 then
+			warn(string.format("[InventoryService] %d x %s from a magazine did not fit", lost, ammoId))
+		end
+	end
+end
+
 local function removeItemInternal(inv: Inventory, id: string, count: number): boolean
 	if typeof(id) ~= "string" or not isValidInteger(count) or count <= 0 then
 		return false
@@ -174,6 +189,7 @@ local function removeItemInternal(inv: Inventory, id: string, count: number): bo
 			remainingToRemove -= take
 			if slot.Count <= 0 then
 				inv[i] = nil
+				unloadRemovedSlot(inv, slot)
 			end
 		end
 	end
@@ -183,6 +199,16 @@ end
 
 function InventoryService.GetEquippedSlot(player: Player): number
 	return equippedSlots[player] or 1
+end
+
+-- Только DevHook equip: выбрать слот хотбара с сервера (клиентский HotbarController об этом не узнает).
+function InventoryService.DevSetEquippedSlot(player: Player, slotIndex: number): boolean
+	if not isValidInteger(slotIndex) or slotIndex < 1 or slotIndex > Types.HOTBAR_SIZE then
+		return false
+	end
+	equippedSlots[player] = slotIndex
+	updateEquippedAttribute(player)
+	return true
 end
 
 function InventoryService.GetEquippedItem(player: Player): Slot?
@@ -420,6 +446,7 @@ function InventoryService.ConsumeSlot(player: Player, slotIndex: number, count: 
 	slot.Count -= count
 	if slot.Count <= 0 then
 		data.Inventory[slotIndex] = nil
+		unloadRemovedSlot(data.Inventory, slot)
 	end
 
 	sendInventorySync(player)
@@ -432,8 +459,15 @@ function InventoryService.ClearInventory(player: Player): Inventory
 		return {}
 	end
 
+	-- Возвращаемые слоты уходят в мешок/ящик, где Mag не хранится: патроны из магазинов — россыпью в тот же список.
 	local snapshot = cloneInventory(data.Inventory)
 	table.clear(data.Inventory)
+	for i = 1, Types.INVENTORY_SIZE do
+		local slot = snapshot[i]
+		if slot ~= nil and slot.Mag ~= nil then
+			unloadRemovedSlot(snapshot, slot)
+		end
+	end
 	sendInventorySync(player)
 	return snapshot
 end

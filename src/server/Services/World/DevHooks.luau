@@ -14,6 +14,9 @@ local SurvivalService = require(Services.SurvivalService)
 local CreativeService = require(Services.CreativeService)
 local TestRange = require(Services.World.TestRange)
 local CombatService = require(Services.CombatService)
+local Magazines = require(Services.Combat.Magazines)
+local Stamina = require(Services.Survival.Stamina)
+local Types = require(ReplicatedStorage.Shared.Types)
 
 type Result = { ok: boolean, result: any?, err: string? }
 
@@ -90,6 +93,57 @@ local commands: { [string]: (player: Player, args: { any }) -> Result } = {
 		local aimPoint = target.Position + Vector3.new(0, aimOffsetY, 0)
 		CombatService.DevFire(player, weaponId, head.Position, (aimPoint - head.Position).Unit)
 		return { ok = true, result = { Distance = (aimPoint - head.Position).Magnitude } }
+	end,
+	-- equip(userId, itemId): выбрать слот хотбара с этим предметом (на сервере).
+	equip = function(player, args)
+		local itemId = args[2]
+		if typeof(itemId) ~= "string" then
+			return fail("equip(userId, itemId: string)")
+		end
+		for i = 1, Types.HOTBAR_SIZE do
+			local slot = InventoryService.GetSlot(player, i)
+			if slot ~= nil and slot.Id == itemId then
+				return { ok = InventoryService.DevSetEquippedSlot(player, i), result = i }
+			end
+		end
+		return fail("item not in hotbar")
+	end,
+	-- reload(userId): перезарядка экипированного оружия, как по Remote ReloadRequest.
+	reload = function(player)
+		local ok, reason = Magazines.StartReload(player)
+		return { ok = ok, err = reason }
+	end,
+	-- mag(userId): ТОЧНОЕ число патронов (только для тестов; игроку уходит лишь примерный уровень).
+	mag = function(player)
+		local info = Magazines.DevDescribe(player)
+		return { ok = info ~= nil, result = info }
+	end,
+	sprint = function(player, args)
+		if typeof(args[2]) ~= "boolean" then
+			return fail("sprint(userId, on: boolean)")
+		end
+		Stamina.DevSetSprint(player, args[2] :: boolean)
+		return { ok = true }
+	end,
+	crouch = function(player, args)
+		if typeof(args[2]) ~= "boolean" then
+			return fail("crouch(userId, on: boolean)")
+		end
+		Stamina.SetCrouching(player, args[2] :: boolean)
+		local humanoid = if player.Character ~= nil then player.Character:FindFirstChildOfClass("Humanoid") else nil
+		return {
+			ok = Stamina.IsCrouching(player) == args[2],
+			result = if humanoid ~= nil then humanoid.WalkSpeed else nil,
+		}
+	end,
+	-- container(userId, containerId): слоты мешка/ящика (атрибут ContainerId у модели в Workspace.LootContainers).
+	container = function(_player, args)
+		local containerId = args[2]
+		if typeof(containerId) ~= "string" then
+			return fail("container(userId, containerId: string)")
+		end
+		local state = SurvivalService.GetContainerState(containerId)
+		return { ok = state ~= nil, result = if state ~= nil then state.Slots else nil }
 	end,
 	teleport = function(player, args)
 		local where = args[2]

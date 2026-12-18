@@ -20,6 +20,9 @@ local Melee = require(ServerScriptService.Server.Services.Combat.Melee)
 local Ranged = require(ServerScriptService.Server.Services.Combat.Ranged)
 local Dummies = require(ServerScriptService.Server.Services.Combat.Dummies)
 local Firearms = require(ServerScriptService.Server.Services.Combat.Firearms)
+local Magazines = require(ServerScriptService.Server.Services.Combat.Magazines)
+local Stamina = require(ServerScriptService.Server.Services.Survival.Stamina)
+local MagazineMath = require(ReplicatedStorage.Shared.MagazineMath)
 
 type WeaponConfig = Types.WeaponConfig
 type BallisticShotRequest = Types.BallisticShotRequest
@@ -136,7 +139,15 @@ local function onAttackRequest(player: Player, requestAny: any, devWeaponId: str
 			return
 		end
 
-		if weapon.AmmoId ~= nil and not CreativeService.IsCreative(player) then
+		if MagazineMath.IsMagazineWeapon(weapon) then
+			-- Огнестрел: не в спринте и не раньше SprintToFireDelay после него; патрон — из магазина, не из инвентаря.
+			if Stamina.IsFireLockedBySprint(player, weapon.SprintToFireDelay or 0) then
+				return
+			end
+			if not Magazines.ConsumeRound(player, weaponId, weapon, devWeaponId ~= nil) then
+				return
+			end
+		elseif weapon.AmmoId ~= nil and not CreativeService.IsCreative(player) then
 			if not InventoryService.RemoveItem(player, weapon.AmmoId, 1) then
 				return
 			end
@@ -287,6 +298,7 @@ function CombatService.Init()
 	isInitialized = true
 
 	Net.InitServer()
+	Magazines.Init()
 
 	Net.GetEvent(Net.Events.AttackRequest).OnServerEvent:Connect(function(player: Player, requestAny: any)
 		onAttackRequest(player, requestAny, nil)
@@ -296,6 +308,7 @@ function CombatService.Init()
 		nextAllowedAttackTime[player] = nil
 		activeProjectilesByPlayer[player] = nil
 		Firearms.Forget(player)
+		Magazines.Forget(player)
 	end)
 
 	local dummiesFolder = Workspace:FindFirstChild("TestDummies")

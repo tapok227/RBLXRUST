@@ -197,7 +197,61 @@ local function updateCrosshairSpreadOffset(spreadDeg: number)
 	end
 end
 
+-- Короткая строка состояния оружия под прицелом (перезарядка / примерный уровень магазина). seconds = nil — до замены.
+local statusLabel: TextLabel? = nil
+local statusToken = 0
+
+local function getStatusLabel(): TextLabel?
+	if statusLabel ~= nil and statusLabel.Parent ~= nil then
+		return statusLabel
+	end
+	local localPlayer = Players.LocalPlayer
+	if not localPlayer then
+		return nil
+	end
+	local playerGui = localPlayer:WaitForChild("PlayerGui") :: PlayerGui
+	local screenGui = Instance.new("ScreenGui")
+	screenGui.Name = "WeaponStatusGui"
+	screenGui.ResetOnSpawn = false
+	screenGui.IgnoreGuiInset = true
+	local label = Instance.new("TextLabel")
+	label.Name = "Status"
+	label.AnchorPoint = Vector2.new(0.5, 0)
+	label.Position = UDim2.new(0.5, 0, 0.5, 48)
+	label.Size = UDim2.fromOffset(260, 22)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.GothamMedium
+	label.TextSize = 15
+	label.TextColor3 = Color3.fromRGB(235, 235, 235)
+	label.TextStrokeTransparency = 0.4
+	label.Text = ""
+	label.Visible = false
+	label.Parent = screenGui
+	screenGui.Parent = playerGui
+	statusLabel = label
+	return label
+end
+
+local function showWeaponStatus(text: string, seconds: number?)
+	local label = getStatusLabel()
+	if label == nil then
+		return
+	end
+	statusToken += 1
+	local token = statusToken
+	label.Text = text
+	label.Visible = text ~= ""
+	if seconds ~= nil then
+		task.delay(seconds, function()
+			if statusToken == token then
+				label.Visible = false
+			end
+		end)
+	end
+end
+
 CombatHud.createCrosshairGui = createCrosshairGui
+CombatHud.showWeaponStatus = showWeaponStatus
 CombatHud.flashHitmarker = flashHitmarker
 CombatHud.spawnTracer = spawnTracer
 CombatHud.updateCrosshairSpreadOffset = updateCrosshairSpreadOffset

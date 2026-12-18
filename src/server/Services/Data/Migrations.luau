@@ -208,6 +208,10 @@ local Migrations: { [number]: (data: { [string]: any }) -> () } = {
 		data.Base = serializeBase(deserializeBase(data.Base))
 		data.BaseBlueprints = serializeBaseBlueprints(deserializeBaseBlueprints(data.BaseBlueprints))
 	end,
+
+	-- v9 -> v10: необязательный Slot.Mag (патроны в магазине огнестрела). У старых слотов его нет = пустой магазин;
+	-- проверку значения делает Serialization.deserializeInventory (MagazineMath.SanitizeRounds).
+	[10] = function(_data: { [string]: any }) end,
 }
 
 DataMigrations.Migrations = table.freeze(Migrations)

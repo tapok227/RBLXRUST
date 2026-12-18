@@ -62,8 +62,8 @@ local function parseSlotMap(payload: any, maxSlots: number): Inventory
 			and v.Count > 0
 		then
 			out[idx] = {
-				Id = v.Id,
-				Count = v.Count,
+				Id = v.Id :: string,
+				Count = v.Count :: number,
 			}
 		end
 	end

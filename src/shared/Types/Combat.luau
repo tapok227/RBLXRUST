@@ -32,6 +32,13 @@ export type WeaponConfig = {
 	-- Огнестрел (AmmoId есть в configs/Ammo, ProjectileId нет): урон = патрон * DamageMultiplier; Damage/HeadshotMultiplier не используются.
 	DamageMultiplier: number?,
 	Automatic: boolean?,
+	-- Магазин (огнестрел): ёмкость без патронника; быстрая перезарядка сохраняет патрон в патроннике (MagSize + 1).
+	MagSize: number?,
+	ReloadTime: number?, -- с; у ReloadPerRound — время на один патрон
+	ReloadEmptyTime: number?, -- с; пустое оружие (у ReloadPerRound — первый патрон + досыл)
+	ReloadPerRound: boolean?, -- трубчатый магазин: по одному патрону, ёмкость = MagSize
+	SprintToFireDelay: number?, -- с после спринта, когда сервер ещё не принимает выстрел
+	BleedChance: number?, -- 0..1, стрелы: попадание в грудь/живот (у пуль — в configs/Ammo)
 }
 
 export type AmmoConfig = {

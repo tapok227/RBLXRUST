@@ -153,7 +153,8 @@ function CraftingController.Init()
 			return
 		end
 
-		if input.KeyCode == Enum.KeyCode.C then
+		-- Q (как в Rust): C — присед (Combat/WeaponState).
+		if input.KeyCode == Enum.KeyCode.Q then
 			CraftingController.Toggle()
 		end
 	end)

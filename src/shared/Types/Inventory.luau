@@ -14,6 +14,8 @@ export type ItemId = string
 export type Slot = {
 	Id: ItemId,
 	Count: number,
+	-- Патроны в магазине огнестрела (только сервер, клиенту не отправляется); nil = пусто.
+	Mag: number?,
 }
 
 export type InventorySlot = Slot

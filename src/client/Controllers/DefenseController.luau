@@ -70,7 +70,7 @@ local function parseSlots(rawSlots: any, maxSlots: number): Inventory
 			and type(v.Count) == "number"
 			and v.Count > 0
 		then
-			inv[idx] = { Id = v.Id, Count = math.floor(v.Count) }
+			inv[idx] = { Id = v.Id :: string, Count = math.floor(v.Count :: number) }
 		end
 	end
 	return inv

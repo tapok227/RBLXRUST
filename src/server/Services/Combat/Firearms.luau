@@ -8,7 +8,6 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local Types = require(ReplicatedStorage.Shared.Types)
 local Ammo = require(ReplicatedStorage.Shared.configs.Ammo)
-local HitZones = require(ReplicatedStorage.Shared.configs.HitZones)
 local Ballistics = require(ReplicatedStorage.Shared.Ballistics)
 local BulletMath = require(ReplicatedStorage.Shared.BulletMath)
 local Net = require(ReplicatedStorage.Shared.Net)
@@ -16,10 +15,10 @@ local Services = ServerScriptService.Server.Services
 local BaseService = require(Services.BaseService)
 local CreativeService = require(Services.CreativeService)
 local RaidService = require(Services.RaidService)
-local SurvivalService = require(Services.SurvivalService)
 local Validation = require(Services.Combat.Validation)
 local Dummies = require(Services.Combat.Dummies)
 local Ranged = require(Services.Combat.Ranged)
+local Wounds = require(Services.Combat.Wounds)
 
 type WeaponConfig = Types.WeaponConfig
 type AmmoConfig = Types.AmmoConfig
@@ -56,17 +55,6 @@ local function releaseSlot(player: Player)
 	local active = activeBulletsByPlayer[player]
 	if active ~= nil then
 		activeBulletsByPlayer[player] = math.max(0, active - 1)
-	end
-end
-
-local function applyWound(targetPlayer: Player, humanoid: Humanoid, zone: Types.HitZone, ammo: AmmoConfig)
-	if humanoid.Health <= 0 then
-		return
-	end
-	if zone == "Legs" then
-		SurvivalService.ApplyWoundSlow(targetPlayer, HitZones.LegSlow.WalkSpeedMultiplier, HitZones.LegSlow.Duration)
-	elseif BulletMath.CanBleed(zone) and rng:NextNumber() < ammo.BleedChance then
-		SurvivalService.ApplyBleeding(targetPlayer, HitZones.Bleed.Duration, HitZones.Bleed.Dps)
 	end
 end
 
@@ -107,7 +95,7 @@ local function onBulletHit(shot: Shot, hitResult: RaycastResult, velocity: Vecto
 		local targetPlayer = Players:GetPlayerFromCharacter(targetModel)
 		if targetPlayer ~= nil then
 			RaidService.NotifyRaiderDamaged(targetPlayer)
-			applyWound(targetPlayer, targetHumanoid, zone, ammo)
+			Wounds.Apply(targetPlayer, targetHumanoid, zone, ammo.BleedChance)
 		end
 	else
 		local buildUid = Validation.FindBuildPieceUid(hitResult.Instance)

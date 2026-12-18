@@ -29,6 +29,8 @@ local BlueprintController = require(script.Parent.BlueprintController)
 local RecyclerController = require(script.Parent.RecyclerController)
 local State = require(script.Parent.Combat.CombatState)
 local CombatHud = require(script.Parent.Combat.CombatHud)
+local WeaponState = require(script.Parent.Combat.WeaponState)
+local MagazineMath = require(ReplicatedStorage.Shared.MagazineMath)
 
 type WeaponConfig = Types.WeaponConfig
 
@@ -52,8 +54,6 @@ local bowDrawStart = 0
 local bowDrawSlot = 0
 
 local bowDrawWeaponId = ""
-
-local isCrouching = false
 
 local recoilPendingPitch = 0
 
@@ -172,7 +172,7 @@ local function computeDynamicSpreadDeg(weapon: WeaponConfig, character: Model): 
 			spread += weapon.AirSpreadDeg or 4.0
 		elseif horizSpeed > 1.5 then
 			spread += weapon.MoveSpreadDeg or 1.8
-		elseif isCrouching then
+		elseif WeaponState.IsCrouching() then
 			spread *= (weapon.CrouchSpreadMultiplier or 0.55)
 		end
 	end
@@ -334,7 +334,12 @@ local function handleAttackPress()
 		return
 	end
 
-	if weapon.AmmoId ~= nil and not hasAmmoInInventory(weapon.AmmoId) then
+	-- Огнестрел: патроны в магазине (знает сервер), спринт и перезарядка — WeaponState; остальное — из инвентаря.
+	if MagazineMath.IsMagazineWeapon(weapon) then
+		if not WeaponState.CanFire(weapon) then
+			return
+		end
+	elseif weapon.AmmoId ~= nil and not hasAmmoInInventory(weapon.AmmoId) then
 		return
 	end
 
@@ -396,6 +401,7 @@ function CombatController.Init()
 	isInitialized = true
 
 	createCrosshairGui()
+	WeaponState.Init()
 
 	Net.GetEvent(Net.Events.AttackEffect).OnClientEvent:Connect(
 		function(
@@ -434,17 +440,13 @@ function CombatController.Init()
 		if UserInputService:GetFocusedTextBox() ~= nil then
 			return
 		end
-		if input.KeyCode == Enum.KeyCode.LeftControl then
-			isCrouching = true
-		elseif input.UserInputType == Enum.UserInputType.MouseButton1 then
+		if input.UserInputType == Enum.UserInputType.MouseButton1 then
 			handleAttackPress()
 		end
 	end)
 
 	UserInputService.InputEnded:Connect(function(input: InputObject)
-		if input.KeyCode == Enum.KeyCode.LeftControl then
-			isCrouching = false
-		elseif input.UserInputType == Enum.UserInputType.MouseButton1 then
+		if input.UserInputType == Enum.UserInputType.MouseButton1 then
 			handleAttackRelease()
 		end
 	end)
