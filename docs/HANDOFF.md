@@ -5,7 +5,7 @@
 
 - **Агент:** Claude Code
 - **Дата:** 2026-12-18
-- **Ветка / коммит сессии (сообщение коммита, который включает этот HANDOFF):** `main` / «fix(types): drop 59 type errors — nil narrowing of upvalues/fields (phase 6, part 1)»
+- **Ветка / коммит сессии (сообщение коммита, который включает этот HANDOFF):** `main` / «docs(plan): phase 6b — typed freeze helper for frozen configs» (код — в `a4a01cf`)
 
 ## Сделано
 - Фаза 6 (часть 1): `types/baseline.json` 197 -> **138**. Правки без смены поведения: потерянное сужение `T?` для upvalue/полей — локальные копии (`xLive = x :: T`, `local part = rec.Field`) в `BlueprintController`, `GatheringController`, `ExtractionController`, `LootController`, `WorldEventController`, `MovementController`, `SurvivalHudController`, `RecyclerController`, `Raid/RaidEvents`, `RaidStash`, `RaidPlacement`, `NpcCombat`, `Traps`, `ToolCupboardRemote`, `VendorService`; `FilterDescendantsInstances = zoneParts :: any` (`{BasePart}` не приводится к `{Instance}`).
@@ -13,7 +13,7 @@
 
 ## Следующий шаг (оставшиеся 138 по файлам)
 - **Главная причина (~70): `table.freeze({...})` даёт `{ read X: ... }`, а типы (`BuildPieceConfig`, `NPCConfig`, `WeaponConfig`…) требуют изменяемые поля + узкие литералы (`Category: string` вместо `"Floor"|...`) + `Cost: {[string]: number}`.** Затронуты `configs/BuildingConfig` (11), `Weapons` (10), `NPCs` (6), `Projectiles` (4), `Explosives` (2), `Defenses`, `Vendors`, `Recycling`, `Types/init:118/153/160` (маппинги `{[string]: boolean}` из замороженных таблиц), `BuildingGeometry/Sockets` (6), `BaseSerializer` (5), `RaidIntel` 610–681 (22, `string` -> литеральные `PieceType/Tier/Category`), `DefensePlacement` (6).
-  Варианты: (а) в `Types.luau` объявить поля `read` (`{ read Name: string, ... }`) — тогда freeze совместим, но менять придётся все потребители, которые пишут в конфиги (проверить grep'ом); (б) убрать `: BuildPieceConfig` с локалов и экспортировать `table.freeze(...) :: Map` через `::`-каст на уровне модуля; (в) выписывать литералы `"Floor" :: Category`. Нужен план на Opus (BuildingConfig — самый зависимый: `BuildingController`, `BuildingValidator`, `BaseService`, `Raid*`, `BaseBlueprints`, `BuildingGeometry/*` и др.).
+  **План готов (Opus, проверен на luau-lsp):** `docs/REFACTOR_PLAN.md`, «Фаза 6б». Решение: `Frozen.of<T>(t: T): T` + `Frozen.of({...} :: T)`. Варианты с `read`-полями и `table.freeze({...} :: T)` проверены и не работают. Следующий шаг — фаза 6б в новой сессии (Sonnet, high).
 - `RaidService` (18) / `BaseService:458`: `Mode`/`TargetUserId` отсутствуют в ключе `t2 | {[string]: t1}` — payload из JSON-подобного `Teleport data` без типа; нужен тип данных телепорта + проверки (затрагивает сеть, не механика).
 - `ProfileSession` (7), `init.*.luau` (3), `Janitor` (3): `Cannot call *error-type* in union` — вероятно, неверные аннотации функций/ProfileStore-типов.
 - `TeleportOptions.ReservedServerAccessCode read-only` (3: `TeleportService`, `RaidDefender`, `RaidRemotes`) — расхождение с `types/globalTypes.d.luau`; править определение, не код.
