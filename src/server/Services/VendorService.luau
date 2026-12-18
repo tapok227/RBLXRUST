@@ -240,7 +240,8 @@ end
 
 function VendorService.BindStaticVendorHub(container: Instance)
 	for _, desc in container:GetDescendants() do
-		if desc:IsA("Model") and (dynamicHubModel == nil or not desc:IsDescendantOf(dynamicHubModel)) then
+		local hubModel = dynamicHubModel
+		if desc:IsA("Model") and (hubModel == nil or not desc:IsDescendantOf(hubModel)) then
 			local vendorIdAttr = desc:GetAttribute("VendorId")
 			local vendorCfg = Vendors.Get(vendorIdAttr)
 			if vendorCfg and desc.PrimaryPart ~= nil then

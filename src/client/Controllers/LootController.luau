@@ -82,13 +82,14 @@ local function updateContainerLayout()
 	if not mainFrame or not gridFrameRef then
 		return
 	end
+	local gridFrameRefLive = gridFrameRef :: Frame
 
 	local rows = math.max(1, math.ceil(activeMaxSlots / 6))
 	local gridHeight = rows * 68 + math.max(0, rows - 1) * 8
 	local bottomPad = if allowDeposit then 38 else 16
 	local frameHeight = 46 + gridHeight + bottomPad
 
-	gridFrameRef.Size = UDim2.fromOffset(448, gridHeight)
+	gridFrameRefLive.Size = UDim2.fromOffset(448, gridHeight)
 	mainFrame.Size = UDim2.fromOffset(480, frameHeight)
 	mainFrame.Position = if allowDeposit then UDim2.new(0.5, 248, 0.48, 0) else UDim2.fromScale(0.5, 0.48)
 

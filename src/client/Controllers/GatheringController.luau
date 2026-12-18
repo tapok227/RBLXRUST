@@ -282,15 +282,20 @@ local function updateHoverHud()
 		return
 	end
 
+	local hudFrameLive = hudFrame :: Frame
+	local hudTitleLabelLive = hudTitleLabel :: TextLabel
+	local hudHpLabelLive = hudHpLabel :: TextLabel
+	local hudFillBarLive = hudFillBar :: Frame
+
 	local model, nodeId, nodeType = raycastNodeFromCursor(HOVER_RAY_MAX_DIST)
 	if not model or not nodeId or not nodeType then
-		hudFrame.Visible = false
+		hudFrameLive.Visible = false
 		return
 	end
 
 	local nodeConfig = Nodes[nodeType]
 	if not nodeConfig then
-		hudFrame.Visible = false
+		hudFrameLive.Visible = false
 		return
 	end
 
@@ -301,15 +306,15 @@ local function updateHoverHud()
 	local depleted = if state then state.Depleted else (model:GetAttribute("Depleted") == true)
 
 	if depleted or hp <= 0 then
-		hudFrame.Visible = false
+		hudFrameLive.Visible = false
 		return
 	end
 
-	hudTitleLabel.Text = nodeConfig.Name
-	hudHpLabel.Text = string.format("%d / %d", math.ceil(hp), maxHp)
+	hudTitleLabelLive.Text = nodeConfig.Name
+	hudHpLabelLive.Text = string.format("%d / %d", math.ceil(hp), maxHp)
 	local ratio = if maxHp > 0 then math.clamp(hp / maxHp, 0, 1) else 0
-	hudFillBar.Size = UDim2.fromScale(ratio, 1)
-	hudFrame.Visible = true
+	hudFillBarLive.Size = UDim2.fromScale(ratio, 1)
+	hudFrameLive.Visible = true
 end
 
 local function tryGather()

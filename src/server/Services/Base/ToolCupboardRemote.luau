@@ -105,7 +105,8 @@ local function onToolCupboardAction(player: Player, actionAny: any, arg1Any: any
 			return
 		end
 
-		tcPiece.Storage = tcPiece.Storage or {}
+		local tcStorage = tcPiece.Storage or {}
+		tcPiece.Storage = tcStorage
 		local maxSlots = Config.Upkeep.TcStorageSlots
 
 		if action == "Open" then
@@ -140,7 +141,7 @@ local function onToolCupboardAction(player: Player, actionAny: any, arg1Any: any
 			local storageCopy: { [string]: Slot } = {}
 			for i = 1, maxSlots do
 				local k = tostring(i)
-				local existing = tcPiece.Storage[k]
+				local existing = tcStorage[k]
 				if existing ~= nil then
 					storageCopy[k] = { Id = existing.Id, Count = existing.Count }
 				end
@@ -190,13 +191,13 @@ local function onToolCupboardAction(player: Player, actionAny: any, arg1Any: any
 				return
 			end
 			local tcSlotKey = tostring(arg1Any :: number)
-			local tcSlot = tcPiece.Storage[tcSlotKey]
+			local tcSlot = tcStorage[tcSlotKey]
 			if tcSlot == nil or tcSlot.Count <= 0 then
 				return
 			end
 			local remaining = InventoryService.AddItem(player, tcSlot.Id, tcSlot.Count)
 			if remaining <= 0 then
-				tcPiece.Storage[tcSlotKey] = nil
+				tcStorage[tcSlotKey] = nil
 			elseif remaining < tcSlot.Count then
 				tcSlot.Count = remaining
 			end

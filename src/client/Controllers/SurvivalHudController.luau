@@ -345,18 +345,19 @@ local function bindCharacter(character: Model)
 		return
 	end
 
+	local liveHumanoid = humanoid :: Humanoid
 	currentHealth = humanoid.Health
 	currentMaxHealth = humanoid.MaxHealth
 	updateHealthDisplay()
 
 	characterJanitor:Add(humanoid.HealthChanged:Connect(function(newHealth: number)
 		currentHealth = newHealth
-		currentMaxHealth = humanoid.MaxHealth
+		currentMaxHealth = liveHumanoid.MaxHealth
 		updateHealthDisplay()
 	end))
 
 	characterJanitor:Add(humanoid:GetPropertyChangedSignal("MaxHealth"):Connect(function()
-		currentMaxHealth = humanoid.MaxHealth
+		currentMaxHealth = liveHumanoid.MaxHealth
 		updateHealthDisplay()
 	end))
 end

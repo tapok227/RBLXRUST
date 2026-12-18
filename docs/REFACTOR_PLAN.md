@@ -46,7 +46,7 @@
 ## Мелочи (можно в любой фазе)
 - `docs/ARCHITECTURE.md` ~22 КБ при лимите 25 КБ — после фаз 1–4 переписать разделы под новые подмодули, а не дописывать.
 
-## Фаза 6 — ошибки типов (`types/baseline.json`, 197 на 2026-12-18)
+## Фаза 6 — ошибки типов (`types/baseline.json`, 197 -> 138 на 2026-12-18) — 🟡 частично (оставшиеся группы — см. `docs/HANDOFF.md`)
 Модель: Sonnet / средняя, усилие: high — правки типов без изменения поведения, контроль — `check.ps1` (типы + Lune-тесты). Группу `BuildingConfig` (`table.freeze` против типов) сначала спланировать на Opus.
 - Больше всего: `configs/BuildingConfig` (заморозка `table.freeze` против типов с изменяемыми полями), `BuildingController`, `BuildingValidator`, `RaidService`/`Raid/*`, `BaseService`.
 - Цикл: `python scripts/type_check.py --all` -> исправить группу (без изменения поведения) -> `check.ps1` -> `--update-baseline` (число должно только уменьшаться).

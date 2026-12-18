@@ -453,12 +453,13 @@ function RecyclerController.SetOpen(open: boolean)
 			BlueprintController.SetOpen(false)
 		end
 		InventoryUIController.RegisterSlotInterceptor(INTERCEPTOR_ID, function(slotIndex: number): boolean
-			if not isOpen or activeState == nil then
+			local state = activeState
+			if not isOpen or state == nil then
 				return false
 			end
 			local slot = InventoryController.GetSlot(slotIndex)
 			if slot ~= nil and slot.Count > 0 and Recycling.CanRecycle(slot.Id) then
-				Net.GetEvent(Net.Events.RecyclerAction):FireServer(activeState.RecyclerId, "Deposit", slotIndex)
+				Net.GetEvent(Net.Events.RecyclerAction):FireServer(state.RecyclerId, "Deposit", slotIndex)
 			end
 			return true
 		end)

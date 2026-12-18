@@ -428,12 +428,11 @@ local function startStashExtraction(session: RaidSession)
 				})
 			end
 
-			if session.ExtractionBeaconPart ~= nil and session.ExtractionBeaconPart.Parent ~= nil then
+			local beaconPart = session.ExtractionBeaconPart
+			if beaconPart ~= nil and beaconPart.Parent ~= nil then
 				local blink = math.floor(now * 4) % 2 == 0
-				session.ExtractionBeaconPart.Color = if blink
-					then Color3.fromRGB(255, 45, 45)
-					else Color3.fromRGB(255, 190, 50)
-				session.ExtractionBeaconPart.Transparency = if blink then 0.05 else 0.55
+				beaconPart.Color = if blink then Color3.fromRGB(255, 45, 45) else Color3.fromRGB(255, 190, 50)
+				beaconPart.Transparency = if blink then 0.05 else 0.55
 			end
 
 			local elapsed = now - startedAt

@@ -79,15 +79,19 @@ local function refreshResearchUi()
 	if not itemNameLabel or not recipeInfoLabel or not costLabel or not researchButton then
 		return
 	end
+	local itemNameLabelLive = itemNameLabel :: TextLabel
+	local recipeInfoLabelLive = recipeInfoLabel :: TextLabel
+	local costLabelLive = costLabel :: TextLabel
+	local researchButtonLive = researchButton :: TextButton
 
 	local scrapOwned = countScrap()
 	if selectedSlotIndex == nil then
-		itemNameLabel.Text = "No item selected"
-		recipeInfoLabel.Text = "Click a Tier 1-3 item in your inventory on the left."
-		costLabel.Text = string.format("Your Scrap: %d", scrapOwned)
-		costLabel.TextColor3 = Color3.fromRGB(205, 210, 220)
-		researchButton.Text = "Select Item"
-		researchButton.BackgroundColor3 = COLOR_BTN_DISABLED
+		itemNameLabelLive.Text = "No item selected"
+		recipeInfoLabelLive.Text = "Click a Tier 1-3 item in your inventory on the left."
+		costLabelLive.Text = string.format("Your Scrap: %d", scrapOwned)
+		costLabelLive.TextColor3 = Color3.fromRGB(205, 210, 220)
+		researchButtonLive.Text = "Select Item"
+		researchButtonLive.BackgroundColor3 = COLOR_BTN_DISABLED
 		return
 	end
 
@@ -100,43 +104,44 @@ local function refreshResearchUi()
 
 	local itemCfg = Items[slot.Id]
 	local itemName = if itemCfg then itemCfg.Name else slot.Id
-	itemNameLabel.Text = string.format("Slot %d: %s", selectedSlotIndex, itemName)
+	itemNameLabelLive.Text = string.format("Slot %d: %s", selectedSlotIndex, itemName)
 
 	if itemCfg ~= nil and itemCfg.Type == "Blueprint" then
-		recipeInfoLabel.Text = "Physical Blueprint scroll (use directly from Inventory)"
-		costLabel.Text = "No Research Table needed"
-		costLabel.TextColor3 = Color3.fromRGB(145, 200, 255)
-		researchButton.Text = "Learn in Inv"
-		researchButton.BackgroundColor3 = COLOR_BTN_DISABLED
+		recipeInfoLabelLive.Text = "Physical Blueprint scroll (use directly from Inventory)"
+		costLabelLive.Text = "No Research Table needed"
+		costLabelLive.TextColor3 = Color3.fromRGB(145, 200, 255)
+		researchButtonLive.Text = "Learn in Inv"
+		researchButtonLive.BackgroundColor3 = COLOR_BTN_DISABLED
 		return
 	end
 
 	local recipe = recipeByResultId[slot.Id]
 	if recipe == nil or not recipe.RequiresBlueprint then
-		recipeInfoLabel.Text = "This item does not require a blueprint."
-		costLabel.Text = string.format("Your Scrap: %d", scrapOwned)
-		costLabel.TextColor3 = Color3.fromRGB(185, 185, 195)
-		researchButton.Text = "Not Researchable"
-		researchButton.BackgroundColor3 = COLOR_BTN_DISABLED
+		recipeInfoLabelLive.Text = "This item does not require a blueprint."
+		costLabelLive.Text = string.format("Your Scrap: %d", scrapOwned)
+		costLabelLive.TextColor3 = Color3.fromRGB(185, 185, 195)
+		researchButtonLive.Text = "Not Researchable"
+		researchButtonLive.BackgroundColor3 = COLOR_BTN_DISABLED
 		return
 	end
 
 	if unlockedBlueprints[recipe.Id] == true then
-		recipeInfoLabel.Text = string.format("Workbench Lv.%d recipe already unlocked!", recipe.RequiredWorkbench)
-		costLabel.Text = "Status: LEARNED"
-		costLabel.TextColor3 = Color3.fromRGB(130, 235, 155)
-		researchButton.Text = "Already Learned"
-		researchButton.BackgroundColor3 = COLOR_BTN_DISABLED
+		recipeInfoLabelLive.Text = string.format("Workbench Lv.%d recipe already unlocked!", recipe.RequiredWorkbench)
+		costLabelLive.Text = "Status: LEARNED"
+		costLabelLive.TextColor3 = Color3.fromRGB(130, 235, 155)
+		researchButtonLive.Text = "Already Learned"
+		researchButtonLive.BackgroundColor3 = COLOR_BTN_DISABLED
 		return
 	end
 
 	local cost = math.max(0, recipe.ResearchCost)
 	local canAfford = scrapOwned >= cost
-	recipeInfoLabel.Text = string.format("Unlocks %s (WB Lv.%d) - consumes 1x item", itemName, recipe.RequiredWorkbench)
-	costLabel.Text = string.format("Cost: %d Scrap (You have %d)", cost, scrapOwned)
-	costLabel.TextColor3 = if canAfford then Color3.fromRGB(145, 230, 155) else Color3.fromRGB(245, 125, 125)
-	researchButton.Text = string.format("Research (%d Scrap)", cost)
-	researchButton.BackgroundColor3 = if canAfford then COLOR_BTN_READY else COLOR_BTN_DISABLED
+	recipeInfoLabelLive.Text =
+		string.format("Unlocks %s (WB Lv.%d) - consumes 1x item", itemName, recipe.RequiredWorkbench)
+	costLabelLive.Text = string.format("Cost: %d Scrap (You have %d)", cost, scrapOwned)
+	costLabelLive.TextColor3 = if canAfford then Color3.fromRGB(145, 230, 155) else Color3.fromRGB(245, 125, 125)
+	researchButtonLive.Text = string.format("Research (%d Scrap)", cost)
+	researchButtonLive.BackgroundColor3 = if canAfford then COLOR_BTN_READY else COLOR_BTN_DISABLED
 end
 
 local function createResearchGui()

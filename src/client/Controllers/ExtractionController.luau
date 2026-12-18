@@ -119,25 +119,29 @@ local function applyExtractionState(state: ExtractionState)
 	if not panelFrame or not zoneNameLabel or not statusLabel or not progressFill then
 		return
 	end
+	local panelFrameLive = panelFrame :: Frame
+	local zoneNameLabelLive = zoneNameLabel :: TextLabel
+	local statusLabelLive = statusLabel :: TextLabel
+	local progressFillLive = progressFill :: Frame
 
 	if not state.Active then
-		panelFrame.Visible = false
-		progressFill.Size = UDim2.fromScale(0, 1)
+		panelFrameLive.Visible = false
+		progressFillLive.Size = UDim2.fromScale(0, 1)
 		return
 	end
 
-	zoneNameLabel.Text = state.ZoneName
+	zoneNameLabelLive.Text = state.ZoneName
 
 	if state.StatusText and #state.StatusText > 0 then
-		statusLabel.Text = state.StatusText
+		statusLabelLive.Text = state.StatusText
 	else
-		statusLabel.Text = string.format("Extracting in %.1fs...", math.max(0, state.TimeLeft))
+		statusLabelLive.Text = string.format("Extracting in %.1fs...", math.max(0, state.TimeLeft))
 	end
 
 	local totalTime = math.max(0.01, state.TotalTime)
 	local progress = math.clamp(1 - (state.TimeLeft / totalTime), 0, 1)
-	progressFill.Size = UDim2.fromScale(progress, 1)
-	panelFrame.Visible = true
+	progressFillLive.Size = UDim2.fromScale(progress, 1)
+	panelFrameLive.Visible = true
 end
 
 local function onExtractionStateSync(payloadAny: any)

@@ -124,11 +124,13 @@ local function showBanner(titleText: string)
 	bannerToken += 1
 	local token = bannerToken
 
-	bannerTitleLabel.Text = titleText
+	local bannerFrameLive = bannerFrame :: Frame
+	local bannerTitleLabelLive = bannerTitleLabel :: TextLabel
+	bannerTitleLabelLive.Text = titleText
 	if bannerSubtitleLabel then
 		bannerSubtitleLabel.Text = "Follow the beacon to the drop zone"
 	end
-	bannerFrame.Visible = true
+	bannerFrameLive.Visible = true
 	isBannerVisible = true
 
 	task.delay(BANNER_DURATION, function()
@@ -136,8 +138,8 @@ local function showBanner(titleText: string)
 			return
 		end
 		isBannerVisible = false
-		if bannerFrame then
-			bannerFrame.Visible = false
+		if bannerFrameLive then
+			bannerFrameLive.Visible = false
 		end
 	end)
 end

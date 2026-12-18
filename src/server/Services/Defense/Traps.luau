@@ -179,10 +179,9 @@ local function tickShotgunTrap(record: ActiveDefenseRecord, now: number)
 	if chosenTargetPos == nil or chosenTargetModel == nil or chosenTargetRoot == nil then
 		return
 	end
-	if
-		isCharacterInvulnerable(chosenTargetModel)
-		or not hasLineOfSight(muzzlePos, chosenTargetRoot, chosenTargetModel, record.Model)
-	then
+	local targetModel = chosenTargetModel :: Model
+	local targetRoot = chosenTargetRoot :: BasePart
+	if isCharacterInvulnerable(targetModel) or not hasLineOfSight(muzzlePos, targetRoot, targetModel, record.Model) then
 		return
 	end
 	if not consumeStorageAmmo(record, 1) then

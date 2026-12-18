@@ -206,11 +206,10 @@ local function onRaidReportNotify(reportAny: any)
 
 	State.reportToastToken += 1
 	local myToken = State.reportToastToken
-	State.reportToastLabel.Text = msg
-	State.reportToastLabel.BackgroundColor3 = if defended
-		then Color3.fromRGB(36, 125, 76)
-		else Color3.fromRGB(165, 90, 38)
-	State.reportToastLabel.Visible = true
+	local toastLabel = State.reportToastLabel :: TextLabel
+	toastLabel.Text = msg
+	toastLabel.BackgroundColor3 = if defended then Color3.fromRGB(36, 125, 76) else Color3.fromRGB(165, 90, 38)
+	toastLabel.Visible = true
 	task.delay(7.0, function()
 		if State.reportToastToken == myToken and State.reportToastLabel then
 			State.reportToastLabel.Visible = false

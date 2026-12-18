@@ -206,7 +206,7 @@ function PlacementChecks.IsInRaidOutpostZone(pieceType: BuildPieceType, targetCF
 
 	local params = OverlapParams.new()
 	params.FilterType = Enum.RaycastFilterType.Include
-	params.FilterDescendantsInstances = zoneParts
+	params.FilterDescendantsInstances = zoneParts :: any
 
 	for _, box in BuildingGeometry.GetOverlapBoxes(pieceType, targetCF, 0.25) do
 		local hits = Workspace:GetPartBoundsInBox(box.CFrame, box.Size, params)

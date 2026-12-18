@@ -99,9 +99,8 @@ local function fireGuardBurst(record: ActiveNpcRecord, targetChar: Model, target
 				break
 			end
 
-			local muzzlePos = if record.Muzzle and record.Muzzle.Parent
-				then record.Muzzle.Position
-				else record.Head.Position
+			local muzzlePart = record.Muzzle
+			local muzzlePos = if muzzlePart and muzzlePart.Parent then muzzlePart.Position else record.Head.Position
 			local aimPoint = targetHrp.Position + Vector3.new(0, 0.5, 0)
 			local rawDir = aimPoint - muzzlePos
 			if rawDir.Magnitude > 0.1 then
@@ -142,8 +141,9 @@ local function fireGuardBurst(record: ActiveNpcRecord, targetChar: Model, target
 
 			if record.AmmoInMag <= 0 then
 				record.ReloadingUntil = os.clock() + reloadDuration
-				if record.HpLabel ~= nil then
-					record.HpLabel.Text = "RELOADING..."
+				local hpLabel = record.HpLabel
+				if hpLabel ~= nil then
+					hpLabel.Text = "RELOADING..."
 				end
 				break
 			end

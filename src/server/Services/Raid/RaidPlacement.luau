@@ -356,8 +356,9 @@ local function onPlaceExplosiveRequest(player: Player, requestAny: any, legacyHi
 				if remaining <= 0 then
 					break
 				end
-				if explosiveRecord.Label and explosiveRecord.Label.Parent then
-					explosiveRecord.Label.Text = string.format("%.1fs", remaining)
+				local recordLabel = explosiveRecord.Label
+				if recordLabel and recordLabel.Parent then
+					recordLabel.Text = string.format("%.1fs", remaining)
 				end
 				task.wait(0.1)
 			end

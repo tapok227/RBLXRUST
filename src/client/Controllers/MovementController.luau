@@ -134,11 +134,12 @@ local function stepSprintInput()
 		sendSprintState(false)
 		return
 	end
+	local humanoidNow = currentHumanoid :: Humanoid
 
 	local staminaAttr = localPlayer:GetAttribute("Stamina")
 	local stamina = if typeof(staminaAttr) == "number" then staminaAttr else Config.MAX_STAMINA
 	local exhausted = localPlayer:GetAttribute("StaminaExhausted") == true
-	local isMoving = currentHumanoid.MoveDirection.Magnitude > MOVE_DIRECTION_THRESHOLD
+	local isMoving = humanoidNow.MoveDirection.Magnitude > MOVE_DIRECTION_THRESHOLD
 	local wantsInput = shiftHeld or touchSprintToggle
 	local hasEnoughStamina = if lastSentSprint then stamina > 0 else stamina >= Config.STAMINA_MIN_TO_SPRINT
 
