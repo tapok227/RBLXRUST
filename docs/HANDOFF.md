@@ -4,12 +4,14 @@
 > Читают оба агента: Antigravity (правило `00_core_workflow.md`) и Claude Code (подключён в `CLAUDE.md`).
 
 - **Агент:** Claude Code
-- **Дата:** 2026-12-18
-- **Ветка / коммит сессии (сообщение коммита, который включает этот HANDOFF):** `main` / «fix(types): Frozen.of for frozen configs — baseline 138 -> 64 (phase 6b)»
+- **Дата:** 2026-12-18 (вечер)
+- **Ветка / коммит сессии (сообщение коммита, который включает этот HANDOFF):** `main` / «chore(agents): trim always-loaded rules, compact type_check modes, phase-plan skill»
 
 ## Сделано
-- Фаза 6б: новый `src/shared/Frozen.luau` (`Frozen.of<T>(t: T): T`); `table.freeze(L)` с ошибками типов -> `Frozen.of(L :: T)` в `configs/{BuildingConfig,Weapons,NPCs,Projectiles,Explosives,Defenses,Vendors,Recycling}`, `Config` (`Raid.Tiers`: `LaunchCost`/`DefenseBonus`/`PresetTcLoot`/`PresetBoxLoot`), `Types/init`, `BuildingGeometry/Sockets`, `BaseSerializer`. `RaidIntel`: литералы `table.insert(pieces, {...} :: SavedBuildPiece)`; `RaidDefender`: локал для `bonus.scrap`; `BuildingConfig`: `local canonical: BuildPieceType`.
-- `types/baseline.json`: 138 -> **64**.
+- Разбор расхода токенов (фазы 6/6б): ~70% — постоянный стартовый контекст ~80 тыс./ход (промпт приложения + коннекторы), остальное — большие выводы `luau-lsp`/`type_check --all`.
+- `scripts/type_check.py`: `--summary`, `--all --file <часть пути> [--max N]` (по умолчанию 60 строк), `--analyze <файл>` (черновики вне `src/`). `luau-lsp` напрямую не вызывать (правило в `00_core_workflow.md`).
+- Новый скил `.agent/skills/phase-plan` — таблица модель/усилие и запуск фаз вынесены из всегда загружаемых правил; CLAUDE.md: HANDOFF не перечитывать.
+- Фаза 6б (прошлая сессия): `Frozen.of`, `types/baseline.json` 138 -> 64.
 
 ## Следующий шаг (оставшиеся 64)
 - `DefensePlacement:150/179/202/245/288/364` (`resolvedMount`: «ожидался `Mount`, получен `Mount?`») — инициализатор не помог (откатил), нужен разбор типа `DefenseMountSurface`/аргумента.
@@ -21,12 +23,13 @@
 - `docs/ARCHITECTURE.md` ~25,7 КБ (лимит 25) — переписать разделы, а не дописывать.
 
 ## Статус проверки
-- `scripts/check.ps1`: stylua OK, selene 0/0, types OK (0 новых, 64 в базе), rojo build OK, `[TESTS] 37 passed, 0 failed`. Playtest — см. итог сессии.
+- `scripts/check.ps1`: stylua OK, selene 0/0, types OK (64 в базе), rojo build OK, `[TESTS] 37 passed, 0 failed`. Код игры не менялся — playtest не нужен.
 
 ## Подводные камни
 - `Frozen.of(L :: T)`: без каста `T` литералы расширяются до `string`; `table.freeze` без обёртки даёт read-only тип без индексатора.
 - luau-lsp не держит сужение `T?` для upvalue-переменных и полей (`bonus.scrap ~= nil` для словаря тоже): берите локальную копию.
 - Lune: `fs.*` уступает (yield) — в метаметодах харнеса файловую систему не трогать.
 - Клиентские подмодули: скалярное состояние только через `State.x`; API контроллера — `Bind(controller)`. `DefenseState.RaidHooks` / `BaseState.RaidHooks` — мутировать поля, не переприсваивать.
+- `type_check.py`: сообщения luau-lsp многострочные, в ключ попадает только первая строка («Expected this to be») — полный текст даёт `--analyze <файл>`.
 - Ключ `types/baseline.json` содержит путь: при переносе кода сверяй мультимножество сообщений до/после и лишь затем `--update-baseline`.
 - `.claude/skills` — junction, не в git; на новой машине: `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/setup_agent_links.ps1`.
