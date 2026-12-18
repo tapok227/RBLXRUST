@@ -40,7 +40,16 @@ local commands: { [string]: (player: Player, args: { any }) -> Result } = {
 		if typeof(itemId) ~= "string" or not isNum(count) then
 			return fail("give(userId, itemId: string, count: number)")
 		end
-		return { ok = true, result = InventoryService.AddItem(player, itemId, count :: number) }
+		-- AddItem возвращает ОСТАТОК (не влезло), а не добавленное.
+		local remaining = InventoryService.AddItem(player, itemId, count :: number)
+		return { ok = remaining == 0, result = { Added = (count :: number) - remaining, Remaining = remaining } }
+	end,
+	count = function(player, args)
+		local itemId = args[2]
+		if typeof(itemId) ~= "string" then
+			return fail("count(userId, itemId: string)")
+		end
+		return { ok = true, result = InventoryService.GetItemCount(player, itemId) }
 	end,
 	loadout = function(player)
 		TestRange.GiveLoadout(player)

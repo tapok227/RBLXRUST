@@ -272,6 +272,9 @@ function TestRange.GiveLoadout(player: Player)
 	if #weaponIds == 0 then
 		collectRangedLoadout()
 	end
+	-- Только полигон (Studio/DevTools): данные Studio сохраняются между запусками и забивают слоты,
+	-- а AddItem молча оставляет остаток — поэтому набор выдаётся в пустой инвентарь.
+	InventoryService.ClearInventory(player)
 	for _, id in weaponIds do
 		InventoryService.AddItem(player, id, 1)
 	end
