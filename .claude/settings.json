@@ -1,4 +1,5 @@
 {
+  "model": "sonnet",
   "enabledPlugins": {
     "claude-platform@builtin": false
   },
@@ -32,6 +33,11 @@
       "mcp__Roblox_Studio__search_game_tree",
       "mcp__Roblox_Studio__inspect_instance",
       "mcp__Roblox_Studio__screen_capture"
+    ],
+    "deny": [
+      "mcp__Claude_Browser",
+      "mcp__claude-in-chrome",
+      "mcp__computer-use"
     ]
   }
 }

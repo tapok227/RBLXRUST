@@ -5,9 +5,14 @@
 
 - **Агент:** Claude Code
 - **Дата:** 2026-12-19
-- **Ветка / коммит сессии (сообщение коммита, который включает этот HANDOFF):** `main` / «feat(combat): first-person weapon feel — viewmodels, ADS, sway, recoil (combat phase 3)»
+- **Ветка / коммит сессии (сообщение коммита, который включает этот HANDOFF):** `main` / «chore(agents): user acceptance for feel phases, Sonnet default, no coordinator; combat phase 3.5 (FPS, feel)»
 
-## Сделано (Фаза 3, проверено в Studio)
+## Эта сессия (только правила, код не менялся)
+- Разбор трёх прошлых сессий: 75% токенов ушло на Opus (координатор + фазы 2a/2b/3 со средним контекстом ~190k), фазы приняты без игры пользователя.
+- Правила: приёмка пользователем фаз про ощущение/UI/FPS (без push до ответа, фаза до ~5 изменений) — `00_core_workflow.md`; режим работы (Sonnet по умолчанию, одна сессия — одна фаза, потолок ~150k, разведка субагентом) — `CLAUDE.md`; `phase-plan` — без координатора. `.claude/settings.json`: `model: sonnet`, `deny` браузер/Chrome/computer-use.
+- Пользователь: фаза 3 на ощупь сырая, **низкий FPS** -> в `COMBAT_PLAN.md` добавлены фазы 3.5a (FPS, Opus) и 3.5b (ощущение по замечаниям, Sonnet).
+
+## Сделано ранее (Фаза 3, проверено в Studio числами, пользователем не принято)
 - Greybox-модели: `configs/WeaponModels` (Handle, `Muzzle`, `AimPoint`), `Combat/WeaponModelFactory` (`Assets.Weapons.<Asset>` или greybox; ракетница — `FallbackModels`). Оружие в руке теперь у всех стволов (`ProjectileController`, атрибут `EquippedItemId`); Tool по-прежнему нет.
 - `Combat/FirstPerson`: с оружием из `configs/WeaponFeel` — `LockFirstPerson`, без крестика и курсора (при открытом UI курсор свободен), ADS на ПКМ (FOV, чувствительность, клиентский разброс), отдача камеры дельтой поверх CameraModule (паттерн x`RecoilScale` + шум, в очереди возврат медленнее), flinch по `HealthChanged`, слабый head bob. `Combat/Viewmodel` (hip/ADS, sway, bob, позы спринта/перезарядки, откат), `Combat/ShotFx` (вспышка + PointLight, звук; чужие — по `ProjectileSpawn`/NPC `AttackEffect`, громкость/тон/задержка по дистанции).
 - Старые `applyRecoilKick`/`CombatRecoil` удалены. Чистая математика — `shared/WeaponFeelMath` (+ `tests/WeaponFeelMath.spec.luau`).
@@ -15,7 +20,7 @@
 - DevHook `feel(uid, cmd, arg)` (Studio, Remote `DevFeel`): `report` / `select itemId` / `aim bool` / `burst n` — снимок клиента (FOV, ADS, отдача, viewmodel) + `ServerWalkSpeed`.
 
 ## Следующий шаг
-- Фаза 4 по `docs/COMBAT_PLAN.md` (Sonnet через rbx-verifier, low): TTK по зонам/дистанциям, падение на 200/300, перезарядки, ощущение на глаз — таблица в `docs/BALANCE.md`. Тонкая настройка — `configs/WeaponFeel.luau`.
+- Новый чат на Opus: «фаза 3.5a из docs/COMBAT_PLAN.md» (сначала замер FPS). Затем 3.5b по замечаниям пользователя, потом Фаза 4.
 - Звук выстрела — `impact_explosion_03.mp3` на высокой скорости (других ассетов нет); настоящие звуки — когда будут asset id. Рук у viewmodel нет.
 - Старые 64 ошибки типов и `InventoryService` 740 строк — по списку в `git show 2212cdb:docs/HANDOFF.md`.
 
