@@ -37,7 +37,7 @@ local DEFAULT_MAX_COORD_ABS = 1e6
 
 local RATE_LIMIT_RULES: { [string]: RateLimitRule } = table.freeze({
 	-- Combat
-	[Net.Events.AttackRequest] = table.freeze({ Capacity = 6, RefillPerSec = 5, Category = "Combat" }),
+	[Net.Events.AttackRequest] = table.freeze({ Capacity = 12, RefillPerSec = 10, Category = "Combat" }), -- автомат ~8 выстр/с; темп держит Cooldown
 	[Net.Events.HitNode] = table.freeze({ Capacity = 5, RefillPerSec = 4, Category = "Combat" }),
 	[Net.Events.PlaceExplosiveRequest] = table.freeze({ Capacity = 3, RefillPerSec = 1.5, Category = "Combat" }),
 

@@ -1,6 +1,7 @@
 --!strict
 -- ServerStorage.DevHook (BindableFunction): команды агентам/разработчику над ЖИВЫМИ сервисами. Только Studio или DevTools.Enabled.
 local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
@@ -12,6 +13,7 @@ local InventoryService = require(Services.InventoryService)
 local SurvivalService = require(Services.SurvivalService)
 local CreativeService = require(Services.CreativeService)
 local TestRange = require(Services.World.TestRange)
+local CombatService = require(Services.CombatService)
 
 type Result = { ok: boolean, result: any?, err: string? }
 
@@ -57,6 +59,28 @@ local commands: { [string]: (player: Player, args: { any }) -> Result } = {
 			return fail("damage(userId, amount: number) needs a live character")
 		end
 		return { ok = true, result = CreativeService.ApplyPlayerDamage(humanoid, amount :: number) }
+	end,
+	-- shoot(userId, weaponId, dummyName, partName = "UpperTorso", aimOffsetY = 0): прямая наводка из головы
+	-- (без поправки на падение) через путь AttackRequest; результат — lastHit после полёта пули.
+	shoot = function(player, args)
+		local weaponId, dummyName = args[2], args[3]
+		local partName = if typeof(args[4]) == "string" then args[4] :: string else "UpperTorso"
+		local aimOffsetY = if isNum(args[5]) then args[5] :: number else 0
+		local head = if player.Character ~= nil then player.Character:FindFirstChild("Head") else nil
+		local dummies = Workspace:FindFirstChild("TestDummies")
+		local dummy = if dummies ~= nil and typeof(dummyName) == "string"
+			then dummies:FindFirstChild(dummyName)
+			else nil
+		local target = if dummy ~= nil then dummy:FindFirstChild(partName) else nil
+		if typeof(weaponId) ~= "string" or head == nil or not head:IsA("BasePart") then
+			return fail("shoot(userId, weaponId, dummyName, partName?, aimOffsetY?) needs a live character")
+		end
+		if target == nil or not target:IsA("BasePart") then
+			return fail("dummy part not found")
+		end
+		local aimPoint = target.Position + Vector3.new(0, aimOffsetY, 0)
+		CombatService.DevFire(player, weaponId, head.Position, (aimPoint - head.Position).Unit)
+		return { ok = true, result = { Distance = (aimPoint - head.Position).Magnitude } }
 	end,
 	teleport = function(player, args)
 		local where = args[2]

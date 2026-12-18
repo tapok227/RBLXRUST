@@ -32,16 +32,16 @@ function RangeLayout.FormatHit(
 	zone: string,
 	damage: number,
 	distance: number,
-	clock: string
+	clock: string,
+	flightTime: number?,
+	drop: number?
 ): string
-	return string.format(
-		"%s\nЗона: %s\nУрон: %d\nДистанция: %.1f\nВремя: %s",
-		targetName,
-		zone,
-		damage,
-		distance,
-		clock
-	)
+	local text =
+		string.format("%s\nЗона: %s\nУрон: %d\nДистанция: %.1f", targetName, zone, damage, distance)
+	if flightTime ~= nil then
+		text ..= string.format("\nПолёт: %.3f с, падение %.2f", flightTime, drop or 0)
+	end
+	return text .. string.format("\nВремя: %s", clock)
 end
 
 return RangeLayout

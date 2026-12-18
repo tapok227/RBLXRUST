@@ -69,18 +69,19 @@ local function broadcastProjectileSpawn(
 	projectileConfigId: string,
 	origin: Vector3,
 	velocity: Vector3,
-	gravity: number
+	gravity: number,
+	drag: number?
 )
 	local spawnEvent = Net.GetEvent(Net.Events.ProjectileSpawn)
 	for _, other in Players:GetPlayers() do
 		if other == shooter then
-			spawnEvent:FireClient(other, projectileId, shooter, projectileConfigId, origin, velocity, gravity)
+			spawnEvent:FireClient(other, projectileId, shooter, projectileConfigId, origin, velocity, gravity, drag)
 			continue
 		end
 		local char = other.Character
 		local hrp = if char then char:FindFirstChild("HumanoidRootPart") else nil
 		if hrp and hrp:IsA("BasePart") and (hrp.Position - origin).Magnitude <= PROJECTILE_BROADCAST_RADIUS then
-			spawnEvent:FireClient(other, projectileId, shooter, projectileConfigId, origin, velocity, gravity)
+			spawnEvent:FireClient(other, projectileId, shooter, projectileConfigId, origin, velocity, gravity, drag)
 		end
 	end
 end
@@ -244,6 +245,7 @@ end
 
 Ranged.ActiveProjectilesByPlayer = activeProjectilesByPlayer
 Ranged.BroadcastAttackEffect = broadcastAttackEffect
+Ranged.BroadcastProjectileSpawn = broadcastProjectileSpawn
 Ranged.LaunchServerProjectile = launchServerProjectile
 
 return Ranged

@@ -69,6 +69,7 @@ export type BuildTierConfig = BaseTypes.BuildTierConfig
 export type WeaponCategory = CombatTypes.WeaponCategory
 export type HitZone = CombatTypes.HitZone
 export type WeaponConfig = CombatTypes.WeaponConfig
+export type AmmoConfig = CombatTypes.AmmoConfig
 export type LootDropEntry = CombatTypes.LootDropEntry
 export type LootTableConfig = CombatTypes.LootTableConfig
 export type WorldEventPayload = CombatTypes.WorldEventPayload
@@ -255,6 +256,9 @@ local Types = {
 	MAX_RAID_TERMINAL_DISTANCE = 24,
 	MAX_PROJECTILE_LIFETIME = 10,
 	MAX_ACTIVE_PROJECTILES_PER_PLAYER = 6,
+	MAX_ACTIVE_BULLETS_PER_PLAYER = 32,
+	MAX_PELLETS_PER_SHOT = 12,
+	BULLET_BASE_GRAVITY = 196.2,
 }
 
 function Types.IsFiniteNumber(val: any): boolean

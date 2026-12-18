@@ -176,6 +176,7 @@ Validation.FindBuildPieceUid = findBuildPieceUid
 Validation.FindRaidPieceUid = findRaidPieceUid
 Validation.ResolveDamageMultiplier = resolveDamageMultiplier
 Validation.GetLootFolder = getLootFolder
+Validation.BuildServerExcludeList = buildServerExcludeList
 Validation.PerformServerRaycast = performServerRaycast
 Validation.HasClearLineToTarget = hasClearLineToTarget
 Validation.ValidateAttackOrigin = validateAttackOrigin

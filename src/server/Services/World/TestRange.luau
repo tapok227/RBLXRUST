@@ -11,6 +11,7 @@ local Ballistics = require(ReplicatedStorage.Shared.Ballistics)
 local Config = require(ReplicatedStorage.Shared.Config)
 local RangeLayout = require(ReplicatedStorage.Shared.RangeLayout)
 local Weapons = require(ReplicatedStorage.Shared.configs.Weapons)
+local Items = require(ReplicatedStorage.Shared.configs.Items)
 local Dummies = require(ServerScriptService.Server.Services.Combat.Dummies)
 local InventoryService = require(ServerScriptService.Server.Services.InventoryService)
 
@@ -22,7 +23,15 @@ local STEEL = Color3.fromRGB(120, 125, 135)
 local GROUND = Color3.fromRGB(88, 96, 84)
 local YELLOW = Color3.fromRGB(240, 200, 60)
 
-export type LastHit = { Target: string, Zone: string, Damage: number, Distance: number, Time: string }
+export type LastHit = {
+	Target: string,
+	Zone: string,
+	Damage: number,
+	Distance: number,
+	Time: string,
+	FlightTime: number?,
+	Drop: number?,
+}
 
 local TestRange = {}
 local lastHit: LastHit? = nil
@@ -216,15 +225,27 @@ local function buildHitBoard(root: Folder, origin: Vector3, dummies: Folder)
 	local label = newLabel(gui, "Последнее попадание:\n—", Enum.Font.Code)
 	label.TextColor3 = Color3.fromRGB(120, 255, 140)
 
-	Dummies.OnHit(function(model: Model, hitPart: BasePart, damage: number, distance: number)
-		if not model:IsDescendantOf(dummies) then
-			return
+	Dummies.OnHit(
+		function(model: Model, hitPart: BasePart, damage: number, distance: number, _: Player, info: Dummies.HitInfo?)
+			if not model:IsDescendantOf(dummies) then
+				return
+			end
+			local zone = Ballistics.ClassifyHitZone(hitPart)
+			local clock = os.date("%H:%M:%S")
+			local flightTime = if info ~= nil then info.FlightTime else nil
+			local drop = if info ~= nil then info.Drop else nil
+			lastHit = {
+				Target = model.Name,
+				Zone = zone,
+				Damage = damage,
+				Distance = distance,
+				Time = clock,
+				FlightTime = flightTime,
+				Drop = drop,
+			}
+			label.Text = RangeLayout.FormatHit(model.Name, zone, damage, distance, clock, flightTime, drop)
 		end
-		local zone = Ballistics.ClassifyHitZone(hitPart)
-		local clock = os.date("%H:%M:%S")
-		lastHit = { Target = model.Name, Zone = zone, Damage = damage, Distance = distance, Time = clock }
-		label.Text = RangeLayout.FormatHit(model.Name, zone, damage, distance, clock)
-	end)
+	)
 end
 
 local weaponIds: { string } = {}
@@ -254,8 +275,11 @@ function TestRange.GiveLoadout(player: Player)
 	for _, id in weaponIds do
 		InventoryService.AddItem(player, id, 1)
 	end
+	-- Не больше одной пачки на тип: гранаты (MaxStack 5) иначе забивают все 30 слотов и патроны не влезают.
 	for _, ammoId in ammoIds do
-		InventoryService.AddItem(player, ammoId, AMMO_PER_TYPE)
+		local item = Items[ammoId]
+		local count = if item ~= nil then math.min(AMMO_PER_TYPE, item.MaxStack) else AMMO_PER_TYPE
+		InventoryService.AddItem(player, ammoId, count)
 	end
 end
 

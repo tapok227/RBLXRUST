@@ -7,6 +7,8 @@ local Workspace = game:GetService("Workspace")
 
 local Types = require(ReplicatedStorage.Shared.Types)
 local Projectiles = require(ReplicatedStorage.Shared.configs.Projectiles)
+local Ammo = require(ReplicatedStorage.Shared.configs.Ammo)
+local BulletMath = require(ReplicatedStorage.Shared.BulletMath)
 local Ballistics = require(ReplicatedStorage.Shared.Ballistics)
 local State = require(script.Parent.ProjectileState)
 local FallbackModels = require(script.Parent.FallbackModels)
@@ -146,7 +148,8 @@ local function spawnVisualBallistic(
 	initialVelocity: Vector3,
 	gravity: number,
 	maxLifetime: number,
-	excludeInstances: { Instance }
+	excludeInstances: { Instance },
+	drag: number?
 ): ActiveVisualProjectile
 	State.nextLocalSimSeq += 1
 	local simId = string.format("vis_proj_%d", State.nextLocalSimSeq)
@@ -174,6 +177,7 @@ local function spawnVisualBallistic(
 		Origin = origin,
 		InitialVelocity = initialVelocity,
 		Gravity = gravity,
+		Drag = drag,
 		MaxLifetime = maxLifetime,
 		ExcludeInstances = excludeInstances,
 		OnStep = function(pos: Vector3, vel: Vector3)
@@ -205,7 +209,8 @@ local function onProjectileSpawn(
 	projectileConfigIdAny: any,
 	originAny: any,
 	velocityAny: any,
-	gravityAny: any
+	gravityAny: any,
+	dragAny: any
 )
 	if
 		typeof(projectileIdAny) ~= "string"
@@ -237,17 +242,25 @@ local function onProjectileSpawn(
 	end
 
 	local projCfg = Projectiles[projectileConfigIdAny]
+	local ammo = Ammo[projectileConfigIdAny]
 	local maxLifetime = if projCfg
 		then math.min(projCfg.MaxLifetime, Types.MAX_PROJECTILE_LIFETIME)
+		elseif ammo ~= nil then BulletMath.AmmoLifetime(ammo)
 		else Types.MAX_PROJECTILE_LIFETIME
+	local drag = if typeof(dragAny) == "number"
+			and dragAny == dragAny
+			and dragAny >= 0
+			and dragAny < 100
+		then dragAny :: number
+		else 0
 
 	local excludes: { Instance } = { getVfxFolder() }
 	if typeof(shooterAny) == "Instance" and shooterAny:IsA("Player") and shooterAny.Character ~= nil then
 		table.insert(excludes, shooterAny.Character)
 	end
 
-	spawnVisualBallistic(projectileId, projectileConfigIdAny, origin, velocity, gravity, maxLifetime, excludes)
-	if projectileConfigIdAny ~= "arrow" then
+	spawnVisualBallistic(projectileId, projectileConfigIdAny, origin, velocity, gravity, maxLifetime, excludes, drag)
+	if projCfg ~= nil and projectileConfigIdAny ~= "arrow" then
 		playSoundAtPosition(origin, 1.85, 0.55, 180, nil)
 	end
 end

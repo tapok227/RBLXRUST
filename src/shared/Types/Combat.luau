@@ -6,7 +6,7 @@ type ItemId = InventoryTypes.ItemId
 
 export type WeaponCategory = "Melee" | "Ranged"
 
-export type HitZone = "Head" | "Torso" | "Limb"
+export type HitZone = "Head" | "Thorax" | "Stomach" | "Arms" | "Legs"
 
 export type WeaponConfig = {
 	Category: WeaponCategory,
@@ -29,6 +29,22 @@ export type WeaponConfig = {
 	MeleeConeHalfAngleDeg: number?,
 	FalloffStartRatio: number?,
 	MinFalloffMultiplier: number?,
+	-- Огнестрел (AmmoId есть в configs/Ammo, ProjectileId нет): урон = патрон * DamageMultiplier; Damage/HeadshotMultiplier не используются.
+	DamageMultiplier: number?,
+	Automatic: boolean?,
+}
+
+export type AmmoConfig = {
+	MuzzleVelocity: number, -- studs/s
+	GravityScale: number, -- x Types.BULLET_BASE_GRAVITY
+	Drag: number, -- 1/s: dv/dt = g - Drag * v
+	Damage: number,
+	HeadMult: number?,
+	BleedChance: number, -- 0..1, попадание в грудь/живот
+	MaxRange: number,
+	StructureDamage: number,
+	Pellets: number?,
+	PelletSpreadDeg: number?,
 }
 
 export type LootDropEntry = {

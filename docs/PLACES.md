@@ -18,4 +18,4 @@
 - В Studio игрока переносит на площадку при входе (`DevTools.SpawnAtTestRange`); синяя площадка — спавн, зелёная — возврат на обычный спавн, коричневая стойка — ProximityPrompt «всё дальнобойное оружие + по 120 патронов».
 - Выключить: `SpawnAtTestRange = false` (не переносить в Studio); на живом сервере полигон по умолчанию выключен (`TestRange = false`).
 - Манекены (`Dummy_15/40/80/150`, `Dummy_Moving_50`, `Dummy_Cover_108`) возрождаются через 3 с; табло показывает последнее попадание (цель, зона, урон, дистанция, время).
-- `ServerStorage.DevHook` (BindableFunction, только Studio или `DevTools.Enabled`): `:Invoke("give"|"loadout"|"bleed"|"damage"|"teleport"|"lastHit", {userId, ...})` -> `{ok, result/err}`; работает с ЖИВЫМИ сервисами из `execute_luau`.
+- `ServerStorage.DevHook` (BindableFunction, только Studio или `DevTools.Enabled`): `:Invoke("give"|"loadout"|"bleed"|"damage"|"teleport"|"shoot"|"lastHit", {userId, ...})` (`shoot`: `{userId, weaponId, dummyName, partName?, aimOffsetY?}`, `lastHit` — зона, урон, дистанция, `FlightTime`, `Drop`) -> `{ok, result/err}`; работает с ЖИВЫМИ сервисами из `execute_luau`.

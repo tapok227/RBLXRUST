@@ -16,6 +16,9 @@ type StaminaState = {
 	Exhausted: boolean,
 	LastSyncAt: number,
 	LastSyncedStamina: number,
+	-- Ранение (пуля в ноги): множитель скорости до WoundSlowUntil (os.clock).
+	WoundSlowMultiplier: number,
+	WoundSlowUntil: number,
 }
 
 local MOVE_DIRECTION_THRESHOLD = 0.1
@@ -44,6 +47,8 @@ local function getOrCreateStaminaState(player: Player): StaminaState
 		Exhausted = false,
 		LastSyncAt = 0,
 		LastSyncedStamina = -1,
+		WoundSlowMultiplier = 1,
+		WoundSlowUntil = 0,
 	}
 	staminaStates[player] = created
 	return created
@@ -73,14 +78,15 @@ local function syncStaminaAttributes(player: Player, state: StaminaState, force:
 	end
 end
 
-local function applyCharacterWalkSpeed(humanoid: Humanoid, isSprinting: boolean)
-	local baseSpeed = if isSprinting then Config.SPRINT_WALK_SPEED else Config.BASE_WALK_SPEED
+-- Единственный владелец WalkSpeed игрока: спринт * min(SlowMultiplier ловушек, ранение в ноги).
+local function applyCharacterWalkSpeed(humanoid: Humanoid, state: StaminaState)
+	local baseSpeed = if state.IsSprinting then Config.SPRINT_WALK_SPEED else Config.BASE_WALK_SPEED
 	local slowAttr = humanoid:GetAttribute("SlowMultiplier")
-	local targetSpeed = if typeof(slowAttr) == "number"
-			and slowAttr > 0
-			and slowAttr < 1
-		then math.max(2, baseSpeed * slowAttr)
-		else baseSpeed
+	local slow = if typeof(slowAttr) == "number" and slowAttr > 0 and slowAttr < 1 then slowAttr else 1
+	if os.clock() < state.WoundSlowUntil then
+		slow = math.min(slow, state.WoundSlowMultiplier)
+	end
+	local targetSpeed = if slow < 1 then math.max(2, baseSpeed * slow) else baseSpeed
 	if math.abs(humanoid.WalkSpeed - targetSpeed) > 0.01 then
 		humanoid.WalkSpeed = targetSpeed
 	end
@@ -107,7 +113,7 @@ local function onSprintStateRequest(player: Player, wantsSprintAny: any)
 		state.IsSprinting = false
 		local _, _, humanoid = getAliveCharacterParts(player)
 		if humanoid ~= nil then
-			applyCharacterWalkSpeed(humanoid, false)
+			applyCharacterWalkSpeed(humanoid, state)
 		end
 		syncStaminaAttributes(player, state, true)
 	end
@@ -167,7 +173,7 @@ local function stepStamina(dt: number)
 			end
 		end
 
-		applyCharacterWalkSpeed(humanoid, state.IsSprinting)
+		applyCharacterWalkSpeed(humanoid, state)
 		syncStaminaAttributes(player, state, stateChanged)
 	end
 end
@@ -211,9 +217,28 @@ function Stamina.ResetSprintState(player: Player, refillStamina: boolean)
 	local character = player.Character
 	local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
 	if humanoid and humanoid.Health > 0 then
-		applyCharacterWalkSpeed(humanoid, false)
+		applyCharacterWalkSpeed(humanoid, state)
 	end
 	syncStaminaAttributes(player, state, true)
+end
+
+-- Временное замедление от ранения; повторное попадание продлевает и берёт сильнейший множитель.
+function Stamina.ApplyWoundSlow(player: Player, multiplier: number, duration: number)
+	if not SecurityService.IsFiniteNumber(multiplier) or not SecurityService.IsFiniteNumber(duration) then
+		return
+	end
+	if multiplier <= 0 or multiplier >= 1 or duration <= 0 or player.Parent ~= Players then
+		return
+	end
+	local state = getOrCreateStaminaState(player)
+	local now = os.clock()
+	local active = now < state.WoundSlowUntil
+	state.WoundSlowMultiplier = if active then math.min(state.WoundSlowMultiplier, multiplier) else multiplier
+	state.WoundSlowUntil = math.max(state.WoundSlowUntil, now + duration)
+	local _, _, humanoid = getAliveCharacterParts(player)
+	if humanoid ~= nil then
+		applyCharacterWalkSpeed(humanoid, state)
+	end
 end
 
 function Stamina.Forget(player: Player)

@@ -5,14 +5,17 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Types = require(ReplicatedStorage.Shared.Types)
+local HitZones = require(ReplicatedStorage.Shared.configs.HitZones)
 
 export type SpawnOptions = {
 	Id: string,
 	Origin: Vector3,
 	InitialVelocity: Vector3,
 	Gravity: number,
+	Drag: number?,
 	MaxLifetime: number,
 	ExcludeInstances: { Instance }?,
+	BlockOnSmoke: boolean?,
 	OnStep: ((position: Vector3, velocity: Vector3, elapsed: number) -> ())?,
 	OnHit: ((hitResult: RaycastResult, velocity: Vector3, elapsed: number) -> ())?,
 	OnExpire: ((position: Vector3, velocity: Vector3) -> ())?,
@@ -23,6 +26,8 @@ type ActiveProjectile = {
 	Origin: Vector3,
 	InitialVelocity: Vector3,
 	GravityVec: Vector3,
+	Drag: number,
+	BlockOnSmoke: boolean,
 	MaxLifetime: number,
 	Elapsed: number,
 	CurrentPosition: Vector3,
@@ -35,7 +40,6 @@ type ActiveProjectile = {
 
 local MAX_STEP_DT = 0.1
 local MAX_SEGMENT_FILTER_PASSES = 6
-local LIMB_DAMAGE_MULTIPLIER = 0.75
 
 local IGNORED_PROP_NAMES: { [string]: boolean } = {
 	GunBody = true,
@@ -57,9 +61,8 @@ local HEAD_PART_NAMES: { [string]: boolean } = {
 	Eye_R = true,
 }
 
-local TORSO_PART_NAMES: { [string]: boolean } = {
+local THORAX_PART_NAMES: { [string]: boolean } = {
 	UpperTorso = true,
-	LowerTorso = true,
 	Torso = true,
 	HumanoidRootPart = true,
 	Vest = true,
@@ -87,14 +90,26 @@ function Ballistics.IsIgnoredCharacterPart(inst: Instance): boolean
 	return false
 end
 
+-- Head / Thorax / Stomach (LowerTorso) / Legs (*Leg*, *Foot*) / Arms (руки и прочие части).
 function Ballistics.ClassifyHitZone(hitPart: BasePart): Types.HitZone
-	if HEAD_PART_NAMES[hitPart.Name] == true then
+	local name = hitPart.Name
+	if HEAD_PART_NAMES[name] == true then
 		return "Head"
+	elseif THORAX_PART_NAMES[name] == true then
+		return "Thorax"
+	elseif name == "LowerTorso" then
+		return "Stomach"
+	elseif string.find(name, "Leg", 1, true) ~= nil or string.find(name, "Foot", 1, true) ~= nil then
+		return "Legs"
 	end
-	if TORSO_PART_NAMES[hitPart.Name] == true then
-		return "Torso"
+	return "Arms"
+end
+
+function Ballistics.GetZoneMultiplier(zone: Types.HitZone, headshotMultiplier: number?): number
+	if zone == "Head" then
+		return headshotMultiplier or HitZones.DefaultHeadMult
 	end
-	return "Limb"
+	return HitZones.Multipliers[zone] or 1.0
 end
 
 function Ballistics.IsSmokeVolume(inst: Instance): boolean
@@ -116,12 +131,7 @@ end
 
 function Ballistics.ResolveHitZoneMultiplier(hitPart: BasePart, headshotMultiplier: number?): (Types.HitZone, number)
 	local zone = Ballistics.ClassifyHitZone(hitPart)
-	if zone == "Head" then
-		return zone, (headshotMultiplier or 1.8)
-	elseif zone == "Limb" then
-		return zone, LIMB_DAMAGE_MULTIPLIER
-	end
-	return zone, 1.0
+	return zone, Ballistics.GetZoneMultiplier(zone, headshotMultiplier)
 end
 
 function Ballistics.ComputeDistanceFalloff(
@@ -174,7 +184,12 @@ local function findCharacterModel(inst: Instance): Model?
 	return nil
 end
 
-local function castSegment(origin: Vector3, delta: Vector3, baseExclude: { Instance }): RaycastResult?
+local function castSegment(
+	origin: Vector3,
+	delta: Vector3,
+	baseExclude: { Instance },
+	blockOnSmoke: boolean
+): RaycastResult?
 	if delta.Magnitude <= 1e-4 then
 		return nil
 	end
@@ -191,7 +206,9 @@ local function castSegment(origin: Vector3, delta: Vector3, baseExclude: { Insta
 			return nil
 		end
 
-		if findCharacterModel(result.Instance) ~= nil then
+		if blockOnSmoke and Ballistics.IsSmokeVolume(result.Instance) then
+			return result
+		elseif findCharacterModel(result.Instance) ~= nil then
 			if Ballistics.IsIgnoredCharacterPart(result.Instance) then
 				table.insert(excludeCopy, result.Instance)
 				params.FilterDescendantsInstances = excludeCopy
@@ -300,16 +317,24 @@ local function onHeartbeat(dt: number)
 
 		local prevPos = proj.CurrentPosition
 		local nextElapsed = math.min(proj.Elapsed + stepDt, proj.MaxLifetime)
-		local nextPos = Ballistics.ComputePosition(proj.Origin, proj.InitialVelocity, proj.GravityVec, nextElapsed)
-		local nextVel = Ballistics.ComputeVelocity(proj.InitialVelocity, proj.GravityVec, nextElapsed)
+		local nextPos =
+			Ballistics.ComputePosition(proj.Origin, proj.InitialVelocity, proj.GravityVec, nextElapsed, proj.Drag)
+		local nextVel = Ballistics.ComputeVelocity(proj.InitialVelocity, proj.GravityVec, nextElapsed, proj.Drag)
 
 		local segmentDelta = nextPos - prevPos
-		local hitResult = castSegment(prevPos, segmentDelta, proj.ExcludeInstances)
+		local hitResult = castSegment(prevPos, segmentDelta, proj.ExcludeInstances, proj.BlockOnSmoke)
 
 		if hitResult ~= nil then
 			removeProjectile(proj)
 			if proj.OnHit ~= nil then
-				local ok, err = pcall(proj.OnHit, hitResult, nextVel, nextElapsed)
+				-- Время и скорость в точке попадания (доля отрезка), а не в конце кадра.
+				local segLen = segmentDelta.Magnitude
+				local frac = if segLen > 1e-6
+					then math.clamp((hitResult.Position - prevPos).Magnitude / segLen, 0, 1)
+					else 1
+				local hitElapsed = proj.Elapsed + (nextElapsed - proj.Elapsed) * frac
+				local hitVel = Ballistics.ComputeVelocity(proj.InitialVelocity, proj.GravityVec, hitElapsed, proj.Drag)
+				local ok, err = pcall(proj.OnHit, hitResult, hitVel, hitElapsed)
 				if not ok then
 					warn(string.format("[Ballistics] OnHit callback error (%s): %s", proj.Id, tostring(err)))
 				end
@@ -343,17 +368,31 @@ local function ensureHeartbeatConnected()
 	end
 end
 
+-- Линейное сопротивление (drag k, 1/s): dv/dt = g - k*v. При k ~ 0 — обычная парабола.
+local MIN_DRAG = 1e-6
+
 function Ballistics.ComputePosition(
 	origin: Vector3,
 	initialVelocity: Vector3,
 	gravity: Vector3,
-	elapsed: number
+	elapsed: number,
+	drag: number?
 ): Vector3
-	return origin + initialVelocity * elapsed + gravity * (0.5 * elapsed * elapsed)
+	local k = drag or 0
+	if k <= MIN_DRAG then
+		return origin + initialVelocity * elapsed + gravity * (0.5 * elapsed * elapsed)
+	end
+	local terminal = gravity / k
+	return origin + terminal * elapsed + (initialVelocity - terminal) * ((1 - math.exp(-k * elapsed)) / k)
 end
 
-function Ballistics.ComputeVelocity(initialVelocity: Vector3, gravity: Vector3, elapsed: number): Vector3
-	return initialVelocity + gravity * elapsed
+function Ballistics.ComputeVelocity(initialVelocity: Vector3, gravity: Vector3, elapsed: number, drag: number?): Vector3
+	local k = drag or 0
+	if k <= MIN_DRAG then
+		return initialVelocity + gravity * elapsed
+	end
+	local terminal = gravity / k
+	return terminal + (initialVelocity - terminal) * math.exp(-k * elapsed)
 end
 
 function Ballistics.ComputeCFrame(position: Vector3, velocity: Vector3): CFrame
@@ -380,6 +419,8 @@ function Ballistics.Spawn(options: SpawnOptions): string
 		Origin = options.Origin,
 		InitialVelocity = options.InitialVelocity,
 		GravityVec = Vector3.new(0, -math.max(0, options.Gravity), 0),
+		Drag = math.max(0, options.Drag or 0),
+		BlockOnSmoke = options.BlockOnSmoke == true,
 		MaxLifetime = math.max(0.05, options.MaxLifetime),
 		Elapsed = 0,
 		CurrentPosition = options.Origin,

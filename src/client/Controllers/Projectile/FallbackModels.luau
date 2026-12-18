@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
+local Ammo = require(ReplicatedStorage.Shared.configs.Ammo)
 local State = require(script.Parent.ProjectileState)
 
 local VFX_FOLDER_NAME = State.VFX_FOLDER_NAME
@@ -330,6 +331,24 @@ local function buildFallbackGrenade(isEmp: boolean): Model
 	return grenade
 end
 
+-- Пуля огнестрела: тонкий неоновый трассер вдоль скорости (модель смотрит по -Z).
+local function buildFallbackBullet(): Model
+	local bullet = Instance.new("Model")
+	bullet.Name = "Bullet"
+	local streak = Instance.new("Part")
+	streak.Name = "Tracer"
+	streak.Size = Vector3.new(0.08, 0.08, 4)
+	streak.CFrame = CFrame.new(0, 0, 2)
+	streak.Material = Enum.Material.Neon
+	streak.Color = Color3.fromRGB(255, 225, 140)
+	streak.Transparency = 0.2
+	streak.CastShadow = false
+	streak.Parent = bullet
+	bullet.PrimaryPart = streak
+	bullet.WorldPivot = CFrame.new()
+	return bullet
+end
+
 local function cloneLauncherTemplate(): Model
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	local weapons = if assets then assets:FindFirstChild("Weapons") else nil
@@ -355,13 +374,15 @@ local function cloneProjectileTemplate(projectileConfigId: string): Model
 		return buildFallbackGrenade(false)
 	end
 	local isArrow = projectileConfigId == "arrow"
-	local assetName = if isArrow then "Arrow" else "Rocket"
+	local isBullet = Ammo[projectileConfigId] ~= nil
+	local assetName = if isArrow then "Arrow" elseif isBullet then "Bullet" else "Rocket"
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	local projectiles = if assets then assets:FindFirstChild("Projectiles") else nil
 	local template = if projectiles then projectiles:FindFirstChild(assetName) else nil
 	local model = if template and template:IsA("Model")
 		then template:Clone()
 		elseif isArrow then buildFallbackArrow()
+		elseif isBullet then buildFallbackBullet()
 		else buildFallbackRocket()
 
 	for _, desc in model:GetDescendants() do

@@ -8,10 +8,12 @@ local Workspace = game:GetService("Workspace")
 local Types = require(ReplicatedStorage.Shared.Types)
 local Weapons = require(ReplicatedStorage.Shared.configs.Weapons)
 local Projectiles = require(ReplicatedStorage.Shared.configs.Projectiles)
+local Ammo = require(ReplicatedStorage.Shared.configs.Ammo)
 local Consumables = require(ReplicatedStorage.Shared.configs.Consumables)
 local Explosives = require(ReplicatedStorage.Shared.configs.Explosives)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Ballistics = require(ReplicatedStorage.Shared.Ballistics)
+local BulletMath = require(ReplicatedStorage.Shared.BulletMath)
 local HotbarController = require(script.Parent.HotbarController)
 local InventoryController = require(script.Parent.InventoryController)
 local InventoryUIController = require(script.Parent.InventoryUIController)
@@ -178,15 +180,15 @@ local function computeDynamicSpreadDeg(weapon: WeaponConfig, character: Model): 
 end
 
 local function applySpreadToDirection(unitDir: Vector3, spreadDeg: number): Vector3
-	if spreadDeg <= 0.01 then
-		return unitDir
+	return BulletMath.SpreadDirection(unitDir, spreadDeg, nil)
+end
+
+-- Огнестрел: AmmoId есть в configs/Ammo и нет ProjectileId (иначе это стрела/ракета/граната).
+local function getFirearmAmmo(weapon: WeaponConfig): Types.AmmoConfig?
+	if weapon.ProjectileId ~= nil or weapon.AmmoId == nil then
+		return nil
 	end
-	local spreadRad = math.rad(spreadDeg)
-	local angle = math.random() * math.pi * 2
-	local radius = math.sqrt(math.random()) * spreadRad
-	local rx = math.cos(angle) * radius
-	local ry = math.sin(angle) * radius
-	return (CFrame.lookAt(Vector3.zero, unitDir) * CFrame.Angles(rx, ry, 0)).LookVector
+	return Ammo[weapon.AmmoId]
 end
 
 local function applyRecoilKick(weapon: WeaponConfig)
@@ -291,6 +293,18 @@ local function fireWeaponWithCharge(weaponId: string, weapon: WeaponConfig, char
 			speedOverride = projCfg.MinSpeed + (projCfg.MaxSpeed - projCfg.MinSpeed) * math.clamp(chargeRatio, 0, 1)
 		end
 		ProjectileController.SpawnLocalProjectile(weapon.ProjectileId, origin, finalDir, character, speedOverride)
+	else
+		local ammo = getFirearmAmmo(weapon)
+		if ammo ~= nil then
+			-- Визуальное предсказание пуль; дробь сервер разбрасывает сам, здесь только похоже.
+			local pellets = BulletMath.PelletCount(ammo)
+			for _ = 1, pellets do
+				local dir = if pellets > 1
+					then applySpreadToDirection(finalDir, ammo.PelletSpreadDeg or 0)
+					else finalDir
+				ProjectileController.SpawnLocalProjectile(weapon.AmmoId :: string, origin, dir, character, nil)
+			end
+		end
 	end
 
 	local shotRequest: Types.BallisticShotRequest = {
@@ -400,8 +414,14 @@ function CombatController.Init()
 				flashHitmarker(isHeadshot == true)
 			end
 
+			-- Пули игроков летят через ProjectileSpawn; трассер — только hitscan (выстрелы NPC: attacker == nil).
 			local cfg = Weapons[weaponId]
-			if cfg ~= nil and cfg.Category == "Ranged" and cfg.ProjectileId == nil then
+			if
+				cfg ~= nil
+				and cfg.Category == "Ranged"
+				and cfg.ProjectileId == nil
+				and (attacker == nil or getFirearmAmmo(cfg) == nil)
+			then
 				spawnTracer(startPos, endPos, isHeadshot == true)
 			end
 		end
@@ -457,6 +477,15 @@ function CombatController.Init()
 		local char = getAliveCharacter()
 		local curSpread = if char ~= nil then computeDynamicSpreadDeg(weapon, char) else 0
 		updateCrosshairSpreadOffset(curSpread)
+
+		if
+			weapon.Automatic == true
+			and not uiOpen
+			and UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1)
+			and UserInputService:GetFocusedTextBox() == nil
+		then
+			handleAttackPress()
+		end
 
 		if bowDrawing then
 			local invalidState = uiOpen

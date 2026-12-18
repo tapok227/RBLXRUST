@@ -135,6 +135,26 @@ local Items: { [string]: ItemConfig } = {
 		Type = "Resource",
 		MaxStack = 64,
 	},
+	semi_rifle = {
+		Name = "Semi-Automatic Rifle",
+		Type = "Tool",
+		MaxStack = 1,
+	},
+	assault_rifle = {
+		Name = "Assault Rifle",
+		Type = "Tool",
+		MaxStack = 1,
+	},
+	pump_shotgun = {
+		Name = "Pump Shotgun",
+		Type = "Tool",
+		MaxStack = 1,
+	},
+	rifle_ammo = {
+		Name = "Rifle Ammo",
+		Type = "Resource",
+		MaxStack = 64,
+	},
 	scrap = {
 		Name = "Scrap",
 		Type = "Resource",

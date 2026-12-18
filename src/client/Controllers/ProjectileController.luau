@@ -4,6 +4,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Types = require(ReplicatedStorage.Shared.Types)
 local Projectiles = require(ReplicatedStorage.Shared.configs.Projectiles)
+local Ammo = require(ReplicatedStorage.Shared.configs.Ammo)
+local BulletMath = require(ReplicatedStorage.Shared.BulletMath)
 local Net = require(ReplicatedStorage.Shared.Net)
 local State = require(script.Parent.Projectile.ProjectileState)
 local FallbackModels = require(script.Parent.Projectile.FallbackModels)
@@ -163,27 +165,39 @@ function ProjectileController.SpawnLocalProjectile(
 	shooterCharacter: Model,
 	speedOverride: number?
 ): string
+	-- projectileConfigId: снаряд из configs/Projectiles или патрон из configs/Ammo (пуля огнестрела).
 	local projCfg = Projectiles[projectileConfigId]
-	if projCfg == nil then
+	local ammo = Ammo[projectileConfigId]
+	local speed: number, gravity: number, drag: number, maxLifetime: number
+	if projCfg ~= nil then
+		speed = if speedOverride ~= nil then speedOverride else projCfg.Speed
+		gravity = projCfg.Gravity
+		drag = 0
+		maxLifetime = math.min(projCfg.MaxLifetime, Types.MAX_PROJECTILE_LIFETIME)
+	elseif ammo ~= nil then
+		speed = ammo.MuzzleVelocity
+		gravity = BulletMath.AmmoGravity(ammo)
+		drag = ammo.Drag
+		maxLifetime = BulletMath.AmmoLifetime(ammo)
+	else
 		return ""
 	end
 
 	local unitDir = if direction.Magnitude > 1e-4 then direction.Unit else Vector3.new(0, 0, -1)
-	local speed = if speedOverride ~= nil then speedOverride else projCfg.Speed
 	local initialVelocity = unitDir * speed
-	local maxLifetime = math.min(projCfg.MaxLifetime, Types.MAX_PROJECTILE_LIFETIME)
 
 	local record = spawnVisualBallistic(
 		nil,
 		projectileConfigId,
 		origin,
 		initialVelocity,
-		projCfg.Gravity,
+		gravity,
 		maxLifetime,
-		{ shooterCharacter, getVfxFolder() }
+		{ shooterCharacter, getVfxFolder() },
+		drag
 	)
 	table.insert(pendingLocalQueue, record)
-	if projectileConfigId ~= "arrow" then
+	if projCfg ~= nil and projectileConfigId ~= "arrow" then
 		playSoundAtPosition(origin, 1.85, 0.55, 180)
 	end
 

@@ -56,6 +56,7 @@ SurvivalService.GetMaxStamina = Stamina.GetMaxStamina
 SurvivalService.GetStamina = Stamina.GetStamina
 SurvivalService.AddStamina = Stamina.AddStamina
 SurvivalService.ResetSprintState = Stamina.ResetSprintState
+SurvivalService.ApplyWoundSlow = Stamina.ApplyWoundSlow
 
 local function applyStatsToCharacter(player: Player, character: Model, data: PlayerData)
 	local humanoid = character:FindFirstChildOfClass("Humanoid")

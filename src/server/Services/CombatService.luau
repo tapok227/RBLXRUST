@@ -19,9 +19,11 @@ local Validation = require(ServerScriptService.Server.Services.Combat.Validation
 local Melee = require(ServerScriptService.Server.Services.Combat.Melee)
 local Ranged = require(ServerScriptService.Server.Services.Combat.Ranged)
 local Dummies = require(ServerScriptService.Server.Services.Combat.Dummies)
+local Firearms = require(ServerScriptService.Server.Services.Combat.Firearms)
 
 type WeaponConfig = Types.WeaponConfig
 type BallisticShotRequest = Types.BallisticShotRequest
+type AmmoConfig = Types.AmmoConfig
 
 local DEFAULT_MELEE_CONE_HALF_ANGLE_DEG = 42
 local FIRE_RATE_JITTER_TOLERANCE = 0.05
@@ -44,7 +46,8 @@ local isInitialized = false
 
 local CombatService = {}
 
-local function onAttackRequest(player: Player, requestAny: any)
+-- devWeaponId: только из CombatService.DevFire (DevHook); OnServerEvent его не передаёт.
+local function onAttackRequest(player: Player, requestAny: any, devWeaponId: string?)
 	if not SecurityService.CheckRateLimit(player, Net.Events.AttackRequest) then
 		return
 	end
@@ -92,12 +95,16 @@ local function onAttackRequest(player: Player, requestAny: any)
 	local canAttack = false
 	local weaponId = "fists"
 	local weapon = Weapons.FISTS
+	local firearmAmmo: AmmoConfig? = nil
 
 	SecurityService.RunLocked(player, "AttackAmmo", function()
 		if DataService.GetData(player) == nil or DataService.IsTransferLocked(player) then
 			return
 		end
 		weaponId, weapon = getWeaponForPlayer(player)
+		if devWeaponId ~= nil and Weapons[devWeaponId] ~= nil then
+			weaponId, weapon = devWeaponId, Weapons[devWeaponId]
+		end
 
 		if request.WeaponId ~= nil and request.WeaponId ~= weaponId then
 			SecurityService.LogSuspicious(player, Net.Events.AttackRequest, "WeaponMismatch")
@@ -124,6 +131,10 @@ local function onAttackRequest(player: Player, requestAny: any)
 				return
 			end
 		end
+		local ammoCfg = Firearms.GetAmmo(weapon)
+		if ammoCfg ~= nil and not Firearms.CanFire(player, ammoCfg) then
+			return
+		end
 
 		if weapon.AmmoId ~= nil and not CreativeService.IsCreative(player) then
 			if not InventoryService.RemoveItem(player, weapon.AmmoId, 1) then
@@ -133,6 +144,10 @@ local function onAttackRequest(player: Player, requestAny: any)
 
 		if weapon.ProjectileId ~= nil then
 			activeProjectilesByPlayer[player] = (activeProjectilesByPlayer[player] or 0) + 1
+		end
+		if ammoCfg ~= nil then
+			Firearms.Reserve(player, ammoCfg)
+			firearmAmmo = ammoCfg
 		end
 
 		nextAllowedAttackTime[player] = math.max(now, nextAllowed) + cooldownRequired
@@ -157,6 +172,10 @@ local function onAttackRequest(player: Player, requestAny: any)
 			unitDir,
 			chargeRatio
 		)
+		return
+	end
+	if firearmAmmo ~= nil then
+		Firearms.Fire(player, character, weaponId, weapon, firearmAmmo, safeOrigin, unitDir)
 		return
 	end
 
@@ -249,6 +268,18 @@ function CombatService.GetEquippedWeapon(player: Player): (string, WeaponConfig)
 	return getWeaponForPlayer(player)
 end
 
+-- Только для ServerStorage.DevHook (Studio/DevTools): тот же путь, что AttackRequest, но без выбора слота хотбара.
+function CombatService.DevFire(player: Player, weaponId: string, origin: Vector3, direction: Vector3)
+	local request: BallisticShotRequest = {
+		WeaponId = weaponId,
+		Origin = origin,
+		Direction = direction,
+		ChargeRatio = 1,
+		ClientTimestamp = Workspace:GetServerTimeNow(),
+	}
+	onAttackRequest(player, request, weaponId)
+end
+
 function CombatService.Init()
 	if isInitialized then
 		return
@@ -257,11 +288,14 @@ function CombatService.Init()
 
 	Net.InitServer()
 
-	Net.GetEvent(Net.Events.AttackRequest).OnServerEvent:Connect(onAttackRequest)
+	Net.GetEvent(Net.Events.AttackRequest).OnServerEvent:Connect(function(player: Player, requestAny: any)
+		onAttackRequest(player, requestAny, nil)
+	end)
 
 	Players.PlayerRemoving:Connect(function(player: Player)
 		nextAllowedAttackTime[player] = nil
 		activeProjectilesByPlayer[player] = nil
+		Firearms.Forget(player)
 	end)
 
 	local dummiesFolder = Workspace:FindFirstChild("TestDummies")
