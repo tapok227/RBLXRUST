@@ -119,7 +119,13 @@ local function buildDummy(parent: Instance, spec: DummySpec): Model
 		end)
 	end
 
-	humanoid.Died:Connect(function()
+	-- Died не срабатывает у заякоренного гуманоида без HumanoidRootPart: следим за HP.
+	local respawning = false
+	humanoid.HealthChanged:Connect(function(hp: number)
+		if respawning or hp > 0 then
+			return
+		end
+		respawning = true
 		task.delay(DUMMY_RESPAWN_SECONDS, function()
 			if model.Parent ~= nil then
 				model:Destroy()

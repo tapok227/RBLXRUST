@@ -21,7 +21,8 @@ description: Проверка изменений в Roblox Studio через MCP
 - Сначала ищи готовый сниппет и передавай его в `execute_luau` как есть; суффикс файла = `datamodel_type` (`.edit.luau` / `.server.luau`).
 - После любого рефакторинга/переноса модулей — всегда `require_all.edit.luau` (`failed=0`), затем доменный smoke.
 - Новый сценарий пиши от `wait_player.server.luau`; прошёл и пригодится снова — сохрани в `scripts/playtest/` с «Expected: ...».
-- `execute_luau` грузит свои копии модулей: состояние живого сервера проверяй через `Players`, `Workspace`, атрибуты и Output.
+- `execute_luau` грузит свои копии модулей: состояние живого сервера проверяй через `Players`, `Workspace`, атрибуты и Output. Действия в живой игре (выдать предмет, урон, кровотечение, телепорт, последнее попадание) — только через `game.ServerStorage.DevHook:Invoke(cmd, {userId, ...})` (Studio, команды — `docs/PLACES.md`); не вызывай сервисы через `require`.
+- Полигон для боя — `Workspace.TestRange` (кодом, `World/TestRange.luau`), в Studio игрок спавнится на нём.
 
 ## Экономия токенов
 - `search_game_tree`: только с фильтром по пути/типу и `max_depth <= 2` — иначе мегабайты JSON. Для координат/размеров/атрибутов (в т.ч. `QA_TestArena`) — `execute_luau`.
