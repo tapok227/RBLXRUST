@@ -11,6 +11,7 @@ local BaseService = require(ServerScriptService.Server.Services.BaseService)
 local CreativeService = require(ServerScriptService.Server.Services.CreativeService)
 local RaidService = require(ServerScriptService.Server.Services.RaidService)
 local Validation = require(ServerScriptService.Server.Services.Combat.Validation)
+local Dummies = require(ServerScriptService.Server.Services.Combat.Dummies)
 
 type WeaponConfig = Types.WeaponConfig
 
@@ -178,6 +179,7 @@ local function launchServerProjectile(
 					isHeadshot = hitZone == "Head"
 					targetModel:SetAttribute("LastAttackerUserId", player.UserId)
 					CreativeService.ApplyPlayerDamage(targetHumanoid, finalDamage)
+					Dummies.ReportHit(targetModel, hitResult.Instance, finalDamage, hitDistance, player)
 					local targetPlayer = Players:GetPlayerFromCharacter(targetModel)
 					if targetPlayer ~= nil then
 						RaidService.NotifyRaiderDamaged(targetPlayer)

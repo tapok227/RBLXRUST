@@ -36,6 +36,7 @@
 ---
 
 ## 2. Тестовые стенды в Studio (`Workspace.QA_TestArena`)
+> Боевой полигон (линии 10–300 studs, гонги, манекены, табло попаданий, стойка оружия) теперь строится кодом: `World/TestRange.luau` (`Workspace.TestRange`, Studio/`Config.DevTools`). Ниже — старые QA-стенды, они остаются в файле Studio.
 - `Workbench_Vendor_Stand`: `QA_WB_Tier1..3` (разнесены на 35 studs, кольца радиуса `16` studs) и `QA_VendorHubZone` (`NoBuild` + `VendorHubZone`, 3 NPC-торговца с `ProximityPrompt`).
 - `Recycler_Blueprint_Stand`: `QA_RT_Recycler` (`1.2` -> 60%), `QA_Safe_Recycler` (`0.8` -> 40%), `QA_Research_Table` и `QA_Elite_Blueprint_Crate` (`elite_crate`, респавн `10` с).
 - `Sector4_BuildingAndRaid.QA_MixedBunker`: смешанный квадратно-треугольный бункер из примитивов (`F1/F2`, `T1/T2`, `doorway` всех 4 тиров, перегородка окклюзии, `F1_SquareStairs`/`T1_TriangleStairs`).

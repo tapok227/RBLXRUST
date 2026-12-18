@@ -213,6 +213,7 @@ local function onAttackRequest(player: Player, requestAny: any)
 				end
 				targetModel:SetAttribute("LastAttackerUserId", player.UserId)
 				CreativeService.ApplyPlayerDamage(targetHumanoid, finalDamage)
+				Dummies.ReportHit(targetModel, hitResult.Instance, finalDamage, hitDistance, player)
 				local targetPlayer = Players:GetPlayerFromCharacter(targetModel)
 				if targetPlayer ~= nil then
 					RaidService.NotifyRaiderDamaged(targetPlayer)

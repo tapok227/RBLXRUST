@@ -58,4 +58,18 @@ end
 
 Dummies.BindDummiesFolder = bindDummiesFolder
 
+-- Наблюдатели попаданий (табло полигона); боевая математика не затрагивается.
+export type HitListener = (model: Model, hitPart: BasePart, damage: number, distance: number, shooter: Player) -> ()
+local hitListeners: { HitListener } = {}
+
+function Dummies.OnHit(listener: HitListener)
+	table.insert(hitListeners, listener)
+end
+
+function Dummies.ReportHit(model: Model, hitPart: BasePart, damage: number, distance: number, shooter: Player)
+	for _, listener in hitListeners do
+		task.spawn(listener, model, hitPart, damage, distance, shooter)
+	end
+end
+
 return Dummies

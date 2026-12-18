@@ -47,6 +47,12 @@ return table.freeze({
 		Name = "MyRobloxGame",
 		MaxPlayers = 50,
 	}),
+	DevTools = table.freeze({
+		Enabled = false, -- true включает DevHook и вне Studio
+		TestRange = false, -- полигон строится всегда в Studio; true включает его и на живом сервере
+		SpawnAtTestRange = true, -- только Studio: появляться на полигоне
+		TestRangeOrigin = Vector3.new(4000, 200, 4000),
+	}),
 	Places = table.freeze({
 		MainMap = 115796771630565,
 		MainMap_Tier1 = 115796771630565,

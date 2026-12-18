@@ -125,8 +125,11 @@
 - `TriggerAirdropNow(descentTimeOverride?)` / `GetActiveAirdropModel()` / `GetActiveAirdropContainerId()` / `Init()` -> Цикл Supply Drop (раз в `420` с).
 
 ### `CombatService` (`src/server/Services/CombatService.luau`)
-- `Combat/`: `Validation` (оружие, цели, origin, raycast), `Melee` (конус), `Ranged` (снаряды, `AttackEffect`), `Dummies` (HP-табло `TestDummies`).
+- `Combat/`: `Validation` (оружие, цели, origin, raycast), `Melee` (конус), `Ranged` (снаряды, `AttackEffect`), `Dummies` (HP-табло, `OnHit`/`ReportHit`).
 - `GetEquippedWeapon(player)` / `Init()` -> Валидация `AttackRequest`, `FireRate`, origin, снаряды (`Ballistics.Spawn`), hitscan со `SmokeVolume`, ближний бой, урон по постройкам.
+
+### `WorldService` (`src/server/Services/WorldService.luau` + `World/`)
+- `World/TestRange` (`Workspace.TestRange`, Studio/`DevTools`), `World/BasePlaceBootstrap` (плейс `PlayerBase`), `World/DevHooks` (`ServerStorage.DevHook`). Раскладка — `Shared/RangeLayout`; см. `docs/PLACES.md`.
 
 ### `NPCService` (`src/server/Services/NPCService.luau` + `NPC/`)
 - `NPC/`: `NpcCommon` (типы, константы, LOS), `NpcModels`, `NpcCombat` (очередь, HP-бар), `NpcBrain`.
