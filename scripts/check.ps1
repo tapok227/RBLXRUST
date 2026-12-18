@@ -1,5 +1,6 @@
 # One-command static check shared by Antigravity and Claude Code:
-#   stylua (format src/), selene (lint), luau-lsp types (new errors vs baseline), rojo build.
+#   stylua (format src/), selene (lint), luau-lsp types (new errors vs baseline), rojo build,
+#   Lune unit tests (tests/*.spec.luau).
 # Usage: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1 [-CheckOnly]
 #   -CheckOnly : stylua --check instead of rewriting files.
 # Exit code 0 = all green. (ASCII only: Windows PowerShell 5.1 reads BOM-less files as ANSI.)
@@ -48,6 +49,18 @@ if ($LASTEXITCODE -eq 0) {
     $failed += "rojo"
     Write-Host "[ROJO] FAIL"
     $out | Select-Object -Last 15 | ForEach-Object { Write-Host "  $_" }
+}
+
+# 5. Unit tests of pure logic (Lune, tests/*.spec.luau)
+$out = & lune run tests/run.luau 2>&1
+$code = $LASTEXITCODE
+$summary = @($out | Where-Object { "$_" -match '^\[TESTS\]' })
+if ($code -eq 0 -and $summary.Count -gt 0) {
+    Write-Host $summary[-1]
+} else {
+    $failed += "tests"
+    if ($summary.Count -gt 0) { Write-Host $summary[-1] } else { Write-Host "[TESTS] FAIL (runner error)" }
+    $out | Where-Object { "$_" -notmatch '^\[TESTS\]' -and "$_" -notmatch '^\s+\S+\s+\d+ cases$' } | Select-Object -First 25 | ForEach-Object { Write-Host "  $_" }
 }
 
 if ($failed.Count -gt 0) {

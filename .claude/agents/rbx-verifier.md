@@ -14,7 +14,7 @@ effort: low
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1
    ```
-   (stylua форматирует `src/`, selene — ожидание `0 errors, 0 warnings`, rojo build).
+   (stylua форматирует `src/`, selene — ожидание `0 errors, 0 warnings`, типы, rojo build, Lune-тесты `tests/*.spec.luau` — ожидание `[TESTS] N passed, 0 failed`). Упал тест -> верни имя спеки, кейса и сообщение (`FAIL <spec> > <case>: ...`), не правь тест.
 2. **Playtest** (только если попросили): строго по `.agent/skills/studio-playtest/SKILL.md` — прочитай его перед запуском. Один проход:
    - Нет инструментов `mcp__Roblox_Studio__*` -> сразу верни `[PLAYTEST] MCP Roblox_Studio не подключён в этой сессии: нужна новая сессия Claude Code (сервер из .mcp.json одобрен)`.
    - `list_roblox_studios`. Пустой список -> **сразу** верни `[PLAYTEST] Studio не подключена: откройте place в Studio и включите MCP; затем пусть вызывающий продолжит меня через SendMessage`. Не ищи обходных путей.
@@ -35,6 +35,7 @@ effort: low
 [SELENE] X errors / Y warnings  (+ файл:строка — текст, максимум 10)
 [TYPES] OK | N новых ошибок (+ файл:строка — текст, максимум 10)
 [ROJO] OK | FAIL: ...
+[TESTS] N passed, M failed  (+ FAIL-строки, максимум 10)
 [PLAYTEST] не запускался | ошибок в Output: N (+ первые 5 строк)
 [ВЕРДИКТ] готово | есть проблемы: <одна строка>
 ```

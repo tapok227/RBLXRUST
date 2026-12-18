@@ -5,27 +5,30 @@
 
 - **Агент:** Claude Code
 - **Дата:** 2026-12-18
-- **Ветка / коммит сессии (сообщение коммита, который включает этот HANDOFF):** `main` / «refactor(client,shared): split client controllers, Types and BuildingGeometry (phase 4)»
+- **Ветка / коммит сессии (сообщение коммита, который включает этот HANDOFF):** `main` / «test: Lune unit tests for pure logic (phase 5) and per-phase model/effort rule»
 
 ## Сделано
-- Фаза 4 `docs/REFACTOR_PLAN.md`. Shared: `Types.luau` -> `Types/init.luau` (+ `Inventory`, `Base`, `Combat`, `Raid`, реэкспорт типов — импорты не менялись); `BuildingGeometry.luau` -> `BuildingGeometry/init.luau` (+ `Common`, `Sockets`, `Overlap`, `Visuals`, `StructureModels`, `DeployableModels`, `DefenseModels`).
-- Клиент: `BuildingController` -> `Building/`, `RaidController` -> `Raid/`, `ToolCupboardController` -> `ToolCupboard/`, `ProjectileController` -> `Projectile/`, `CraftingController` -> `Crafting/`, `VendorController` -> `Vendor/`, `CombatController` -> `Combat/`. Все файлы клиента/shared < 600 строк, публичный API не менялся.
-- Тела функций перенесены дословно; изменения — только `x` -> `State.x` для переприсваиваемого состояния, пути `require` (`script.Parent.Parent.X`), `BuildingGeometry.X` -> `<Подмодуль>.X` и `CreateModel` -> три `*.Build` (ветки `if/elseif` те же).
-- `types/baseline.json`: 241 -> 197 (те же старые ошибки на новых путях; 41 «could be nil» ушли — поля `State.x` уточняются после присваивания).
+- Фаза 5 `docs/REFACTOR_PLAN.md`: Lune 0.11.2 в `rokit.toml`; `tests/run.luau` (раннер), `tests/lib/harness.luau` (виртуальный DataModel из `default.project.json`, моки модулей), `tests/lib/expect.luau`; спеки `BaseSerializer`, `Ballistics`, `BuildingGeometry`, `Migrations`, `BaseUpkeep` — 37 кейсов. Описание — `tests/README.md`.
+- `scripts/check.ps1`: шаг 5 `[TESTS] N passed, M failed` (падение тестов = FAIL). `rbx-verifier` знает про `[TESTS]`.
+- Правило «модель и усилие на каждую фазу» — таблица в `.agent/rules/00_core_workflow.md` (Контекст), применение для Claude — `CLAUDE.md` (Многофазные задачи). В `REFACTOR_PLAN.md` у фаз 1–6 проставлены строки `Модель:` и статусы.
+- Код `src/` не менялся.
 
 ## В работе
 - —
 
 ## Следующий шаг
-- Фаза 5 `docs/REFACTOR_PLAN.md` (Lune-тесты) — в новой сессии. Ещё > 600 строк на сервере (вне фаз): `RaidIntel` 919, `SurvivalService` 731, `CombatService` 719, `BaseBlueprints` 702, `RaidExplosives` 679, `BaseUpkeep` 650, `RecyclerService` 619, `InventoryService` 613.
+- Фаза 6 `REFACTOR_PLAN.md` (ошибки типов, 197) — новая сессия, Sonnet, усилие high.
+- Ещё > 600 строк на сервере (вне фаз): `RaidIntel` 919, `SurvivalService` 731, `CombatService` 719, `BaseUpkeep` 719, `BaseBlueprints` 702, `RaidExplosives` 679, `RecyclerService` 619, `InventoryService` 613.
+- `docs/ARCHITECTURE.md` уже ~25,5 КБ (лимит 25) — переписать разделы, а не дописывать.
 
 ## Статус проверки
-- `scripts/check.ps1`: stylua OK, selene 0/0, types OK (0 новых, 197 в базе), rojo build OK.
-- Studio (Edit): все модули `Shared` грузятся (33/0); `CreateModel` для 15 типов — `PrimaryPart` есть; `GetPieceSockets("foundation")` = 6. Play: «failed to load» нет, ошибок из `Controllers/*`/`Shared/*` нет, GUI Building/Raid/ToolCupboard/Crafting/Vendor/Crosshair на месте (сторонний `rbxassetid://203785492` — не из рефакторинга).
+- `scripts/check.ps1`: stylua OK, selene 0/0, types OK (0 новых, 197 в базе), rojo build OK, `[TESTS] 37 passed, 0 failed`.
+- Playtest не нужен: `src/` не менялся.
 
 ## Подводные камни
-- Клиентские подмодули: скалярное состояние только через `State.x` (`local State = require(...<X>State)`); таблицы и константы можно алиасить локально. API контроллера — `Bind(controller)` в конце файла контроллера; прямой `require` контроллера из подмодуля дал бы цикл.
-- `Types/` и `BuildingGeometry/` — `init.luau` с дочерними модулями; доменные модули типов возвращают `{}`. Новый общий тип клади в доменный файл и добавь `export type X = <Домен>Types.X` в `Types/init.luau`.
-- `DefenseState.RaidHooks` / `BaseState.RaidHooks` держатся по ссылке — мутировать поля, не переприсваивать.
+- Lune: `fs.*` уступает (yield) — в метаметодах харнеса файловую систему не трогать (дерево сканируется заранее). `luau.load` берёт только собственные поля `environment`, без `__index` — окружение модуля плоское (`table.clone`).
+- Мок ставится до первого `require` модуля в спеке; кэш — на файл-спеку.
+- Миграции: профиль с `Version = 1` пропускает шаг v0->v1 (починку `Stats`) — так и задумано, тест это фиксирует.
+- Клиентские подмодули: скалярное состояние только через `State.x`; API контроллера — `Bind(controller)`. `DefenseState.RaidHooks` / `BaseState.RaidHooks` — мутировать поля, не переприсваивать.
 - Ключ `types/baseline.json` содержит путь: при переносе кода сверяй мультимножество сообщений до/после и лишь затем `--update-baseline`.
 - `.claude/skills` — junction, не в git; на новой машине: `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/setup_agent_links.ps1`.
